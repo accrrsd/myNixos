@@ -1,5 +1,14 @@
-{ config, pkgs, lib, ... }:
 {
+  config,
+  pkgs,
+  lib,
+  ...
+}:
+{
+  imports = [
+    ../../user-modules/utils/mime-apps-merger.nix
+  ];
+
   home = {
     username = "accrrsd";
     homeDirectory = "/home/accrrsd";
@@ -24,46 +33,63 @@
     settings.user.email = "accrrsd@bk.ru";
   };
 
-  # program assosiation
   xdg.enable = true;
-  xdg.mimeApps.enable = true;
 
-  # for google as browser - use google-chrome-stable.desktop
+  user-modules.mimeApps.associations = {
+    # browser: firefox
+    "text/html" = "firefox.desktop";
+    "x-scheme-handler/http" = "firefox.desktop";
+    "x-scheme-handler/https" = "firefox.desktop";
+    "x-scheme-handler/about" = "firefox.desktop";
+    "x-scheme-handler/unknown" = "firefox.desktop";
 
+    # file manager: thunar
+    "inode/directory" = "thunar.desktop";
 
-#   home.activation.setupMimeApps = lib.hm.dag.entryAfter ["writeBoundary"] ''
-#     mime_file="${config.home.homeDirectory}/.config/mimeapps.list"
-#     if [ ! -f "$mime_file" ]; then
-#       mkdir -p "$(dirname "$mime_file")"
-#       cat <<EOF > "$mime_file"
-# [Default Applications]
-# inode/directory=org.kde.dolphin.desktop
-# text/html=firefox.desktop
-# x-scheme-handler/http=firefox.desktop
-# x-scheme-handler/https=firefox.desktop
-# x-scheme-handler/about=firefox.desktop
-# x-scheme-handler/unknown=firefox.desktop
-# application/zip=org.kde.ark.desktop
-# application/x-tar=org.kde.ark.desktop
-# application/x-gzip=org.kde.ark.desktop
-# application/x-bzip2=org.kde.ark.desktop
-# application/x-7z-compressed=org.kde.ark.desktop
-# application/x-rar=org.kde.ark.desktop
-# application/vnd.rar=org.kde.ark.desktop
-# application/pdf=org.kde.okular.desktop
-# text/plain=org.kde.kate.desktop
-# image/png=org.kde.gwenview.desktop
-# image/jpeg=org.kde.gwenview.desktop
-# image/gif=org.kde.gwenview.desktop
-# image/webp=org.kde.gwenview.desktop
-# image/bmp=org.kde.gwenview.desktop
-# image/x-eps=org.kde.gwenview.desktop
-# EOF
-#     fi
-#   '';
+    # plain text / markdown: mousepad
+    "text/plain" = "org.xfce.mousepad.desktop";
+    "text/markdown" = "org.xfce.mousepad.desktop";
 
-# idk, if it needed.
-# xdg.configFile."menus/applications.menu".text = builtins.readFile ../../src/utils/application.menu;
+    # audio + video playback: vlc
+    "audio/mpeg" = "vlc.desktop";
+    "audio/mp3" = "vlc.desktop";
+    "audio/ogg" = "vlc.desktop";
+    "audio/opus" = "vlc.desktop";
+    "audio/flac" = "vlc.desktop";
+    "audio/wav" = "vlc.desktop";
+    "audio/x-wav" = "vlc.desktop";
+    "audio/mp4" = "vlc.desktop";
+    "audio/aac" = "vlc.desktop";
+    "audio/midi" = "vlc.desktop";
+    "video/mp4" = "vlc.desktop";
+    "video/x-matroska" = "vlc.desktop";
+    "video/webm" = "vlc.desktop";
+    "video/ogg" = "vlc.desktop";
+    "video/x-msvideo" = "vlc.desktop";
+    "video/quicktime" = "vlc.desktop";
+    "video/mpeg" = "vlc.desktop";
+    "video/x-flv" = "vlc.desktop";
+    "video/3gpp" = "vlc.desktop";
+    "video/x-m4v" = "vlc.desktop";
+
+    # code / structured formats: vscode
+    "application/json" = "code.desktop";
+    "text/javascript" = "code.desktop";
+    "application/javascript" = "code.desktop";
+    "text/x-python" = "code.desktop";
+    "text/x-shellscript" = "code.desktop";
+    "text/x-script" = "code.desktop";
+    "text/xml" = "code.desktop";
+    "application/xml" = "code.desktop";
+
+    # raster images: imv
+    "image/png" = "imv.desktop";
+    "image/jpeg" = "imv.desktop";
+    "image/gif" = "imv.desktop";
+    "image/webp" = "imv.desktop";
+    "image/bmp" = "imv.desktop";
+    "image/tiff" = "imv.desktop";
+  };
 
   xdg.userDirs = {
     extraConfig = {
