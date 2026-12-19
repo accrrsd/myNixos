@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 
 # to get disk data - use sudo blkid
 # also can help lsblk -f 

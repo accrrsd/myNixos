@@ -1,6 +1,5 @@
-terminal = "kitty" --wezterm
-fileManager = "dolphin"
+terminal = "kitty"
+fileManager = "thunar"
 browser = "firefox"
 menu = "rofi"
-
 mod = "ALT"

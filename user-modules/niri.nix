@@ -5,9 +5,9 @@
     ./utils/wayland-utils.nix
   ];
 
-  home.packages = with pkgs; [
-    alacritty
-  ];
+  # home.packages = with pkgs; [
+  #   alacritty # installed as system pkgs in system-modules/niri
+  # ];
 
   home.activation = {
     reloadNiri = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

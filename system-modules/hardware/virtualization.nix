@@ -2,7 +2,8 @@
 
 {
   environment.systemPackages = with pkgs; [
-    distrobox
+    distrobox # multiple distros with zero loss
+    vmware-workstation # virtual machine manager
   ];
 
   # Enable Containerd
@@ -18,6 +19,10 @@
     # };
   };
   users.extraGroups.docker.members = [ "xnm" ];
+
+
+  # enable virtual machine
+  virtualisation.vmware.host.enable = true;
 
 
 #   # Enable Podman

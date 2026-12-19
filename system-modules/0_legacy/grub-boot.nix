@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ lib, ... }:
 
 let
   isUefi = lib.pathExists "/sys/firmware/efi/efivars";

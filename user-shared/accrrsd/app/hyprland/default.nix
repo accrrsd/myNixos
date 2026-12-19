@@ -16,8 +16,15 @@ in {
       description = "Which config scheme to use"; 
     };
   };
-
   config = {
+
+    home.packages = with pkgs; [
+      # todo will be replaced by terminal stuff and quick open menu
+      imv # photo viewer
+      thunar # file manager
+      mousepad # simple text editor
+    ];
+
     xdg.configFile."hypr/config-files".source = ./config;
     xdg.configFile."hypr/color-schemes".source = ./color-scheme;
 

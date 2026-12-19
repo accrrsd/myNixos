@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, lib, ... }: {
+{ config, pkgs, lib, ... }: {
 
   # for the first time use pywalfox install.
   

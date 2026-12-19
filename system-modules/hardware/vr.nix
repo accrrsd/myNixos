@@ -1,4 +1,4 @@
-{ pkgs, config, ... }:
+{ pkgs, ... }:
 {
   services.monado.enable = true;
   services.monado.defaultRuntime = true;

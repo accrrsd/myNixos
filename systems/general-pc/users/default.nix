@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, outputs, ... }: {
+{ inputs, outputs, ... }: {
 
   users.users.test = {
     isNormalUser = true;

@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ config, ... }:
 {
   programs.kitty = {
     enable = true;
@@ -10,6 +10,7 @@
         window_padding_width 4
         include ${config.home.homeDirectory}/.config/kitty/themes/Matugen.conf
         watch_for_conf_changes true
+        remember_window_size no
       '';
   };
 }

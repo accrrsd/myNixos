@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ pkgs, ... }:
 {
   # Enable AGS and pass package names as strings
   user-modules.ags = {

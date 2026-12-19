@@ -10,7 +10,7 @@
     };
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
-    nixcord.url = "github:FlameFlag/nixcord";
+    nixcord.url = "github:4evy/nixcord";
     astal.url = "github:aylur/astal";
     ags.url = "github:aylur/ags";
     zapret-discord-youtube.url = "github:kartavkun/zapret-discord-youtube";

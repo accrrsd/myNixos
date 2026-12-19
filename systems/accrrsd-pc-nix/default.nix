@@ -1,4 +1,4 @@
-{ inputs, config, pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   networking.hostName = "accrrsd-pc-nix";
@@ -8,45 +8,53 @@
     ../general.nix
     ./users
 
-    ../../system-modules/hardware/nvidia.nix
-    ../../system-modules/hardware/disk-mount.nix
-    # docker stuff
-    ../../system-modules/hardware/virtualization.nix
-    ../../system-modules/app/zerotier.nix
+    ../../system-modules/hardware/nvidia.nix # gpu specific for pc
+    ../../system-modules/hardware/disk-mount.nix # multiple disks
+    ../../system-modules/hardware/virtualization.nix # docker stuff
+    ../../system-modules/hardware/bluetooth.nix # same bluetooth config - check this file
 
-    # system-wide apps
+    # system-wide apps and settings
     ../../system-modules/app/steam.nix
     ../../system-modules/app/razer-peripherals.nix
     ../../system-modules/app/rgb-control.nix
     ../../system-modules/app/zsh.nix
+    # ../../system-modules/app/clash-verge.nix # clash vpn
 
+    ../../system-modules/app/zapret-discord-youtube.nix
+    ../../system-modules/hardware/smooth-fonts.nix
+    ../../system-modules/hardware/liquidctl.nix
+
+    # wm and de
     ../../system-modules/app/hyprland.nix
     ../../system-modules/app/niri.nix
-    # ../../system-modules/app/zapret-container.nix
-    # ../../system-modules/app/zapret2.nix
-    ../../system-modules/app/zapret-discord-youtube.nix
-
-    ../../system-modules/hardware/smooth-fonts.nix
   ];
+
+  # pump speed controller
+  system-modules.liquidctl.enable = true;
+  system-modules.liquidctl.pumpSpeed = 60;
+
+  # override default kde
+  services.desktopManager.plasma6.enable = false;
+
+  # create kde fallback option in boot manager
+  specialisation.kde-fallback.configuration = {
+    services.desktopManager.plasma6.enable = lib.mkForce true;
+    programs.hyprland.enable = lib.mkForce false;
+    programs.niri.enable = lib.mkForce false;
+  };
   
   boot.kernelParams = [
     "nvidia.NVreg_ValidateModes=0"
     "nvidia.NVreg_EnableModeValidation=1"
-    # "module_blacklist=i915"
-    # "nvidia-drm.fbdev=1"
-    "video=HDMI-A-1:5120x1440@144e"
   ];
 
   # dual boot, read: https://search.nixos.org/options?channel=unstable&show=boot.loader.systemd-boot.windows.%3Cname%3E.efiDeviceHandle
   boot.loader.systemd-boot = {
     edk2-uefi-shell.enable = true;
     windows."0_Windows".efiDeviceHandle = "HD1c";
-    # dont need 60+ configurations
+    # dont need too many configurations
     configurationLimit = 5;
   };
-
-  # takes eternaty to update, holy!
-  #nixpkgs.config.cudaSupport = true;
 
   # with windows dualboot sometimes disk can be locked. You can unlock it with:
   # instead of /dev/sdb1 can be OR OTHER DISK STUFF
@@ -84,11 +92,6 @@
   # for newer cards is better to have open, but if it cause errors - can be disabled to false (default)
   hardware.nvidia.open = true;
 
-  # clash vpn
-  programs.clash-verge.enable = true;
-  programs.clash-verge.tunMode = true;
-  programs.clash-verge.serviceMode = true;
-
   # app image stuff
   programs.appimage.enable = true;
   programs.appimage.binfmt = true;
@@ -103,51 +106,21 @@
     ]; 
   };
 
-  # vpn
-  programs.amnezia-vpn.enable = true;
-
-  # virtual machine
-  virtualisation.vmware.host.enable = true;
-
   environment.systemPackages = with pkgs; [
-    vmware-workstation # virtual machine manager
-    liquidctl # liquid pump controller 
+    amneziawg-go # vpn
   ];
 
   # disable firewall for debug and coding stuff
   networking.firewall.enable = false;
 
-  systemd.services.liquidctl = {
-    description = "Initialize liquidctl and set pump speed to 60%";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = [
-        "${pkgs.liquidctl}/bin/liquidctl initialize all"
-        "${pkgs.liquidctl}/bin/liquidctl set pump speed 60"
-      ];
-      RemainAfterExit = true;
-    };
-  };
-
-  # services.zapret-container = {
-  #   enable = true;
-  # };
-
-  # services.zapret2 = {
-  #   enable = true;
-  #   # change desync profile
-  #   luaDesync = ["multidisorder:pos=1,sniext+1,host+1,midsld-2,midsld,midsld+2,endhost-1"];
-  #   # change domenlist
-  #   # userHostlist = [ "youtube.com" "discord.com" ];
-  # };
-
-  # use flake flatpak for declarative packages
+  # use flake flatpak for declarative system-wide packages
+  services.flatpak.enable = true;
+  services.flatpak.remotes = [{ name = "flathub"; location = "https://flathub.org/repo/flathub.flatpakrepo";}];
   services.flatpak.packages = [
     # you can use flatseal to allow usage of /mnt/ files
     # flatpak access settings
     "com.github.tchx84.Flatseal"
+    # also can be used as home module - check accrrsd-pc-nix/accrrsd user
   ];
 
   # obs with good codec

@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, outputs, ... }: {
+{ pkgs, inputs, outputs, ... }: {
 
   users.users.accrrsd = {
     isNormalUser = true;

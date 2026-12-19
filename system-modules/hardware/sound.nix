@@ -13,8 +13,8 @@
   };
 
   environment.systemPackages = with pkgs; [
-    pamixer
+    # pamixer
     pavucontrol
-    easyeffects
+    # easyeffects
   ];
 }

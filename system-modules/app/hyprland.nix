@@ -1,6 +1,6 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 let
-hyprExit = ''
+  hyprExit = ''
     if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
       exit 1
     fi
@@ -14,33 +14,35 @@ hyprExit = ''
   '';
 in
 {
-  # system wide because of SDDM
-  programs.hyprland = {
-    enable = true;
-    xwayland.enable = true;
-  };
+  # use mkMerge to prevent same level options/config error
+  config = lib.mkMerge [
+    {
+      # install via programs, so sddm can see it.
+      programs.hyprland = {
+        enable = true;
+        xwayland.enable = true;
+      };
+    }
 
-  environment.systemPackages = with pkgs; [
-    kitty
-    hyprpolkitagent
-    hyprshot
-    # i dont really understand needed it or not. For now its commented.
-    # glib
-    # gsettings-desktop-schemas
-    (writeShellScriptBin "hyprExit" hyprExit)
+    (lib.mkIf config.programs.hyprland.enable {
+      environment.systemPackages = with pkgs; [
+        kitty # needed as base terminal
+        hyprpolkitagent # auth
+        hyprshot # screenshot tool specific for hyprland
+        (writeShellScriptBin "hyprExit" hyprExit)
+      ];
+
+      xdg.portal.config = {
+        common = {
+          default = [ "hyprland" "gtk" ];
+          "org.freedesktop.portal.Settings" = [ "gtk" ];
+        };
+        hyprland = {
+          default = [ "hyprland" "gtk" ];
+        };
+      };
+
+      xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-hyprland pkgs.xdg-desktop-portal-gtk ];
+    })
   ];
-
-  # environment.variables.GSETTINGS_SCHEMA_DIR = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";
-
-  xdg.portal.config = {
-    common = {
-      default = [ "hyprland" "gtk" ];
-      "org.freedesktop.portal.Settings" = [ "gtk" ];
-    };
-    hyprland = {
-      default = [ "hyprland" "gtk" ];
-    };
-  };
-
-  xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-hyprland pkgs.xdg-desktop-portal-gtk ];
 }
