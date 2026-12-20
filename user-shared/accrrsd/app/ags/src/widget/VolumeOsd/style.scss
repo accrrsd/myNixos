@@ -1,0 +1,80 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+// ==========================================
+// MATUGEN COLORS (ACTIVE THEME OVERRIDES)
+// ==========================================
+$matugen-accent: #{"@accent_color"};
+$matugen-track: #{"@outline_variant"};
+
+window.volume-osd-window,
+window#volume-osd {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+
+  box.volume-osd-window-box {
+    background-color: transparent;
+    background-image: none;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+  }
+
+  .volume-osd-fillet-left,
+  .volume-osd-fillet-right {
+    color: $default-bg;
+  }
+}
+
+.volume-osd-card {
+  background: $default-bg;
+  color: $default-fg;
+  padding: 10px 16px;
+  margin: 0px;
+  box-shadow: none;
+  border: none;
+}
+
+.volume-osd-icon {
+  color: $default-fg;
+}
+
+.volume-track {
+  min-width: 240px;
+  min-height: 6px;
+  background: $matugen-track;
+  border-radius: 999px;
+}
+
+.volume-fill {
+  min-height: 6px;
+  background: $matugen-accent;
+  border-radius: 999px;
+}
+
+.volume-percent {
+  color: $default-fg;
+  font-weight: bold;
+}
+
+// Global backup rules for fillets color and transparency
+.volume-osd-fillet-left,
+.volume-osd-fillet-right {
+  color: $default-bg;
+}
+
+.volume-osd-window,
+#volume-osd {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}

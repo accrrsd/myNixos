@@ -1,100 +1,99 @@
 { config, lib, pkgs, ... }:
-
-with lib;
-
+# =========================================================================
+  # HOW TO FIND THE WINDOWS PARTITION:
+  # Run: lsblk -o NAME,FSTYPE,SIZE,LABEL,UUID
+  # Look for the main NTFS partition (usually the largest one, labeled OS/Windows).
+  # Copy its UUID and use: "/dev/disk/by-uuid/<UUID>"
+  # =========================================================================
+    
 let
-  cfg = config.hardware.bluetooth.syncWithWindows;
+  cfg = config.system-modules.bluetooth.syncWithWindows;
 
-  parseReg = regPath: let
-    regContent = builtins.readFile regPath;
+  sync-bt = pkgs.writeShellApplication {
+    name = "sync-bt";
+    runtimeInputs = with pkgs; [ chntpw coreutils systemd util-linux uv ];
+    text = ''
+      if [ "$EUID" -ne 0 ]; then
+        echo "Please run as root: sudo sync-bt"
+        exit 1
+      fi
 
-    lines = builtins.filter (x: builtins.isString x && x != "") 
-      (builtins.split "[\r\n]+" (builtins.replaceStrings ["\\"] ["/"] regContent));
+      REAL_DEV=$(readlink -f "${cfg.windowsPartition}")
+      EXISTING_MOUNT=$(findmnt -n -o TARGET -S "$REAL_DEV" | head -n 1 || true)
 
-    keyLines = builtins.filter (line: builtins.match ".*Parameters/Keys/[0-9a-fA-F]{12}.*" line != null) lines;
+      if [ -n "$EXISTING_MOUNT" ]; then
+        echo "Windows partition is already mounted at $EXISTING_MOUNT, using it..."
+        MOUNT_DIR="$EXISTING_MOUNT"
+      else
+        MOUNT_DIR=$(mktemp -d)
+        cleanup() {
+          umount "$MOUNT_DIR" 2>/dev/null || true
+          rmdir "$MOUNT_DIR" 2>/dev/null || true
+        }
+        trap cleanup EXIT
 
-    adapterLine = if (builtins.length keyLines) > 0 then builtins.head keyLines else "";
-    deviceLine = if (builtins.length keyLines) > 1 then builtins.elemAt keyLines 1 else "";
+        echo "Mounting Windows partition (${cfg.windowsPartition})..."
+        mount "${cfg.windowsPartition}" "$MOUNT_DIR"
+      fi
 
-    adapterMatch = builtins.match ".*Parameters/Keys/([0-9a-fA-F]{12}).*" adapterLine;
-    deviceMatch = builtins.match ".*Parameters/Keys/[0-9a-fA-F]{12}/([0-9a-fA-F]{12}).*" deviceLine;
+      echo "Syncing Bluetooth pairing keys (Linux -> Windows)..."
+      uvx bt-dualboot --win "$MOUNT_DIR" --sync-all -b
 
-    adapterRaw = if adapterMatch == null then "" else builtins.head adapterMatch;
-    deviceRaw = if deviceMatch == null then "" else builtins.head deviceMatch;
-
-    findValue = name: let
-      m = builtins.match ".*\"${name}\"=hex:([0-9a-fA-F,]+).*" regContent;
-    in if m == null then "" else builtins.elemAt m 0;
-
-    cleanHex = hexStr: lib.toUpper (builtins.replaceStrings ["," " "] ["" ""] hexStr);
-
-    toLinuxMac = mac: let
-      pairs = builtins.genList (i: builtins.substring (i * 2) 2 mac) 6;
-    in builtins.concatStringsSep ":" (builtins.map (lib.toUpper) pairs);
-
-  in if adapterRaw == "" || deviceRaw == "" then 
-    builtins.throw "Bluetooth Sync: Не удалось автоматически распарсить MAC-адреса из .reg файла! Проверьте структуру путей."
-  else {
-    adapter = toLinuxMac adapterRaw;
-    device  = toLinuxMac deviceRaw;
-    ltk     = cleanHex (findValue "LTK");
-    irk     = cleanHex (findValue "CentralIRK");
+      echo "Done! Reboot into Windows to verify your devices reconnect automatically."
+    '';
   };
+in
+{
+  # =========================================================================
+  # DUAL-BOOT BLUETOOTH SYNC CHEAT SHEET:
+  # 1. Pair your Bluetooth device in Windows.
+  #    (Note: Disable "Fast Startup" in Windows, otherwise Linux will
+  #    refuse to mount the NTFS partition read-write).
+  # 2. Boot into NixOS and pair the same device there.
+  # 3. Run: sudo sync-bt
+  #    (Backups are saved to /var/backup/bt-dualboot; you can delete them
+  #    once you confirm Windows boots and Bluetooth works).
+  # =========================================================================
 
-  parsed = if cfg.regFile != null then parseReg cfg.regFile else {};
+  options.system-modules.bluetooth.syncWithWindows = {
+    enable = lib.mkEnableOption "Bluetooth key sync with Windows (installs the sync-bt script)";
 
-in {
-  options.hardware.bluetooth.syncWithWindows = {
-    regFile = mkOption {
-      type = types.nullOr types.path;
-      default = null;
+    windowsPartition = lib.mkOption {
+      type = lib.types.str;
+      example = "/dev/disk/by-uuid/1234567890ABCDEF";
+      description = "Path to the Windows NTFS system partition (check with `lsblk -f`).";
     };
   };
 
-  config = mkMerge [
-    {
-      hardware.bluetooth = {
-        enable = true;
-        powerOnBoot = true;
-        settings = {
-          General = {
-            Enable = "Source,Sink,Media,Socket,HID";
-            Experimental = true;
-          };
+  config = {
+    hardware.bluetooth = {
+      enable = true;
+      powerOnBoot = true;
+      settings = {
+        General = {
+          # Enable battery level reporting (D-Bus experimental features)
+          Experimental = true;
+          # Speed up device reconnection
+          FastConnectable = true;
         };
       };
+    };
 
-      services.blueman.enable = true;
+    # GUI manager (remove if using GNOME or KDE Plasma)
+    services.blueman.enable = true;
 
-      environment.systemPackages = with pkgs; [
-        bluez-tools
-        bluetuith
-      ];
-    }
+    environment.systemPackages = with pkgs; [
+      bluetuith # TUI manager (optional)
+    ] ++ lib.optionals cfg.enable [
+      sync-bt
+    ];
 
-    (mkIf (cfg.regFile != null) {
-      environment.etc."bluetooth/${parsed.adapter}/${parsed.device}/info".text = ''
-        [General]
-        Name=Synced BLE Device
-        SupportedTechnologies=LE;
-        Trusted=true
-
-        [LongTermKey]
-        Key=${parsed.ltk}
-        Authenticated=0
-        EncSize=16
-        EDIV=0
-        Rand=0
-
-        [IdentityResolvingKey]
-        Key=${parsed.irk}
-
-        [ConnectionParameters]
-        MinInterval=6
-        MaxInterval=9
-        Latency=0
-        Timeout=210
-      '';
-    })
-  ];
+    # Enable media control buttons on Bluetooth headphones
+    systemd.user.services.mpris-proxy = {
+      description = "MPRIS proxy for Bluetooth media controls";
+      after = [ "network.target" "sound.target" ];
+      wantedBy = [ "default.target" ];
+      serviceConfig.ExecStart = "${pkgs.bluez}/bin/mpris-proxy";
+    };
+  };
 }

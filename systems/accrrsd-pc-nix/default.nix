@@ -11,7 +11,7 @@
     ../../system-modules/hardware/nvidia.nix # gpu specific for pc
     ../../system-modules/hardware/disk-mount.nix # multiple disks
     ../../system-modules/hardware/virtualization.nix # docker stuff
-    ../../system-modules/hardware/bluetooth.nix # same bluetooth config - check this file
+    ../../system-modules/hardware/bluetooth.nix # to use bluetooth config - check this file
 
     # system-wide apps and settings
     ../../system-modules/app/steam.nix
@@ -41,6 +41,11 @@
     services.desktopManager.plasma6.enable = lib.mkForce true;
     programs.hyprland.enable = lib.mkForce false;
     programs.niri.enable = lib.mkForce false;
+  };
+
+  system-modules.bluetooth.syncWithWindows = {
+    enable = true;
+    windowsPartition = "/dev/disk/by-uuid/B07836FF7836C3BE";
   };
   
   boot.kernelParams = [
@@ -85,9 +90,6 @@
       }
     ];
   };
-
-  # Declarative bluetooth for dualboot
-  hardware.bluetooth.syncWithWindows.regFile = ./bluetooth.reg;
 
   # for newer cards is better to have open, but if it cause errors - can be disabled to false (default)
   hardware.nvidia.open = true;
