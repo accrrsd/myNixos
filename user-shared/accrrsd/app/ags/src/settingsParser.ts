@@ -26,7 +26,7 @@ export interface GapsOut {
 }
 
 export interface CommandConfig {
-  type: "calc" | "launch"
+  type: "calc" | "time" | "launch"
   exec?: string
   icon?: string
   name?: string
@@ -55,11 +55,22 @@ export interface NotificationsConfig {
   summary_max_length: number
   monolithic_spacing: number
   icon_size: number
+  dismiss_policy: "all" | "one" | "none"
+  expand_on_hover: boolean
+  sound_enabled: boolean
+  sound_file: string
+  sound_volume: number
+}
+
+export interface TimeOsdConfig {
+  auto_hide_timeout: number
+  above_windows: boolean
 }
 
 export interface AppConfig {
   app_launcher: LauncherConfig
   notifications: NotificationsConfig
+  time_osd: TimeOsdConfig
 }
 
 const configPath = `${GLib.get_home_dir()}/.config/ags-settings.json`
@@ -98,11 +109,20 @@ export const DEFAULT_CONFIG: AppConfig = {
   notifications: {
     corner: "top-right",
     mode: "single",
-    timeout: 5000,
+    timeout: 10000,
     collapsed_by_default: true,
     summary_max_length: 50,
     monolithic_spacing: 6,
-    icon_size: 44
+    icon_size: 44,
+    dismiss_policy: "all",
+    expand_on_hover: true,
+    sound_enabled: true,
+    sound_file: "",
+    sound_volume: 1.0
+  },
+  time_osd: {
+    auto_hide_timeout: 0,
+    above_windows: false
   }
 }
 
@@ -142,7 +162,32 @@ function loadConfig(): AppConfig {
           : DEFAULT_CONFIG.notifications.monolithic_spacing,
         icon_size: typeof parsedNotifs.icon_size === "number"
           ? parsedNotifs.icon_size
-          : DEFAULT_CONFIG.notifications.icon_size
+          : DEFAULT_CONFIG.notifications.icon_size,
+        dismiss_policy: typeof parsedNotifs.dismiss_policy === "string" && ["all", "one", "none"].includes(parsedNotifs.dismiss_policy)
+          ? parsedNotifs.dismiss_policy as any
+          : DEFAULT_CONFIG.notifications.dismiss_policy,
+        expand_on_hover: typeof parsedNotifs.expand_on_hover === "boolean"
+          ? parsedNotifs.expand_on_hover
+          : DEFAULT_CONFIG.notifications.expand_on_hover,
+        sound_enabled: typeof parsedNotifs.sound_enabled === "boolean"
+          ? parsedNotifs.sound_enabled
+          : DEFAULT_CONFIG.notifications.sound_enabled,
+        sound_file: typeof parsedNotifs.sound_file === "string"
+          ? parsedNotifs.sound_file
+          : DEFAULT_CONFIG.notifications.sound_file,
+        sound_volume: typeof parsedNotifs.sound_volume === "number"
+          ? Math.max(0, Math.min(1, parsedNotifs.sound_volume))
+          : DEFAULT_CONFIG.notifications.sound_volume
+      }
+
+      const parsedTimeOsd = parsed.time_osd || {}
+      const timeOsd: TimeOsdConfig = {
+        auto_hide_timeout: typeof parsedTimeOsd.auto_hide_timeout === "number" && parsedTimeOsd.auto_hide_timeout >= 0
+          ? Math.floor(parsedTimeOsd.auto_hide_timeout)
+          : DEFAULT_CONFIG.time_osd.auto_hide_timeout,
+        above_windows: typeof parsedTimeOsd.above_windows === "boolean"
+          ? parsedTimeOsd.above_windows
+          : DEFAULT_CONFIG.time_osd.above_windows
       }
 
       return {
@@ -154,7 +199,8 @@ function loadConfig(): AppConfig {
           fancy_settings,
           commands: parsedLauncher.commands && typeof parsedLauncher.commands === "object" ? parsedLauncher.commands : DEFAULT_CONFIG.app_launcher.commands
         },
-        notifications
+        notifications,
+        time_osd: timeOsd
       }
     }
   } catch (e) {

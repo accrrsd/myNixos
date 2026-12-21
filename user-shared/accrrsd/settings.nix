@@ -20,6 +20,7 @@
   news.display = "silent";
 
   home.pointerCursor = {
+    enable = true;
     gtk.enable = true;
     x11.enable = true;
     package = pkgs.bibata-cursors;
@@ -97,4 +98,10 @@
       XDG_GAME_SAVE_DIR = "${config.home.homeDirectory}/Games/Saves";
     };
   };
+
+  home.activation.ensureTrashDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    trash_dir="${config.xdg.dataHome}/Trash"
+    run mkdir -p "$trash_dir/files" "$trash_dir/info"
+    run chmod 0700 "$trash_dir" "$trash_dir/files" "$trash_dir/info"
+  '';
 }

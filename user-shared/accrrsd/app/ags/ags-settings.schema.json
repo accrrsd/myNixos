@@ -133,12 +133,41 @@
           "minimum": 8,
           "default": 44,
           "description": "Size of the notification app/image icon in pixels"
+        },
+        "dismiss_policy": {
+          "type": "string",
+          "enum": ["all", "one", "none"],
+          "default": "all",
+          "description": "Auto-dismiss pause behavior when a notification is expanded: 'all' pauses all timers while any is expanded, 'one' pauses only the expanded notification, 'none' keeps all timers running"
+        },
+        "expand_on_hover": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether hovering over a notification card expands it"
         }
       },
-      "required": ["corner", "mode", "timeout", "collapsed_by_default", "summary_max_length", "monolithic_spacing", "icon_size"],
+      "required": ["corner", "mode", "timeout", "collapsed_by_default", "summary_max_length", "monolithic_spacing", "icon_size", "dismiss_policy", "expand_on_hover"],
+      "additionalProperties": false
+    },
+    "time_osd": {
+      "type": "object",
+      "properties": {
+        "auto_hide_timeout": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Auto-hide timeout for the time OSD in milliseconds. 0 disables auto-hide (the OSD stays until triggered again, which toggles it off)."
+        },
+        "above_windows": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the time OSD is shown in front of Hyprland windows (overlay layer). Defaults to false: the OSD is placed on the background layer, behind windows."
+        }
+      },
+      "required": ["auto_hide_timeout", "above_windows"],
       "additionalProperties": false
     }
   },
-  "required": ["app_launcher", "notifications"],
+  "required": ["app_launcher", "notifications", "time_osd"],
   "additionalProperties": false
 }

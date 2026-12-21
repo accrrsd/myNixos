@@ -1,6 +1,7 @@
 import { createState, createComputed, createEffect } from "ags"
 import { Astal, Gtk } from "ags/gtk4"
 import app from "ags/gtk4/app"
+import { subprocess } from "ags/process"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalNotifd from "gi://AstalNotifd"
@@ -14,6 +15,61 @@ import {
   configState,
   applyStyle
 } from "../../settingsParser"
+
+// ---------------------------------------------------------------------------
+// Notification sound
+// ---------------------------------------------------------------------------
+
+/**
+ * Default notification sounds, checked in order when no custom
+ * `notifications.sound_file` is configured (freedesktop sound theme).
+ */
+const DEFAULT_SOUND_PATHS = [
+  "/run/current-system/sw/share/sounds/freedesktop/stereo/message.oga",
+  "/usr/share/sounds/freedesktop/stereo/message.oga",
+  `${GLib.get_home_dir()}/.local/share/sounds/freedesktop/stereo/message.oga`,
+]
+
+/** Audio players tried in order to play the notification sound file. */
+const SOUND_PLAYERS = ["pw-play", "paplay"]
+
+function resolveSoundFile(): string {
+  const { sound_file } = configState.peek().notifications
+
+  if (sound_file) {
+    if (Gio.File.new_for_path(sound_file).query_exists(null)) {
+      return sound_file
+    }
+    console.warn(`[Notifications] sound_file not found, falling back to default: ${sound_file}`)
+  }
+
+  return DEFAULT_SOUND_PATHS.find(p => Gio.File.new_for_path(p).query_exists(null)) ?? ""
+}
+
+function playNotificationSound() {
+  try {
+    const notifications = configState.peek().notifications
+    if (!notifications.sound_enabled) return
+
+    const soundFile = resolveSoundFile()
+    if (!soundFile) return
+
+    const player = SOUND_PLAYERS.find(p => GLib.find_program_in_path(p) !== null)
+    if (!player) {
+      console.warn("[Notifications] No audio player found (tried: " + SOUND_PLAYERS.join(", ") + ")")
+      return
+    }
+
+    // `--volume` (0.0-1.0) is only supported by pw-play; paplay ignores it.
+    const args = player === "pw-play"
+      ? [player, "--volume", String(notifications.sound_volume), soundFile]
+      : [player, soundFile]
+
+    subprocess(args, () => {}, () => {})
+  } catch (e) {
+    console.error("[Notifications] Failed to play notification sound:", e)
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Fillet helpers
@@ -223,14 +279,15 @@ interface NotificationCardProps {
   corner: string
   isCorner: boolean
   isNew?: boolean
+  onExpandedChange: (expanded: boolean) => void
 }
 
-function getNotificationIcon(notification: AstalNotifd.Notification, collapsed: () => boolean): any {
+function getNotificationIcon(notification: AstalNotifd.Notification, expanded: () => boolean): any {
   const isIconPath = (icon: string | null) =>
     icon && (icon.startsWith("/") || icon.startsWith("file://"))
 
   const iconFile = notification.image || (isIconPath(notification.app_icon) ? notification.app_icon : null)
-  const valignBind = createComputed(() => collapsed() ? Gtk.Align.CENTER : Gtk.Align.START)
+  const valignBind = createComputed(() => expanded() ? Gtk.Align.START : Gtk.Align.CENTER)
 
   const getInnerImage = () => {
     if (iconFile) {
@@ -308,44 +365,28 @@ function getNotificationIcon(notification: AstalNotifd.Notification, collapsed: 
   ) as any
 }
 
-function NotificationCard({ notification, corner, isCorner, isNew }: NotificationCardProps) {
+function NotificationCard({ notification, corner, isCorner, onExpandedChange }: NotificationCardProps) {
+  // `collapsed` is the user-pinned state (toggled by click, defaults to the
+  // config value); `hovered` is a transient state — hovering expands the card
+  // without changing the pinned state. The card shows expanded content while
+  // either one keeps it open.
   const [collapsed, setCollapsed] = createState(configState.peek().notifications.collapsed_by_default ?? true)
+  const [hovered, setHovered] = createState(false)
+  const expandOnHover = configState.peek().notifications.expand_on_hover ?? true
+  const expanded = createComputed(() => !collapsed() || (expandOnHover && hovered()))
+  const collapsedVisible = createComputed(() => !expanded())
 
-  let timerId: number | null = null
-
-  const startTimer = () => {
-    if (!isNew) return
-    const configTimeout = configState.peek().notifications.timeout ?? 5000
-    if (configTimeout > 0 && notification.urgency !== AstalNotifd.Urgency.CRITICAL) {
-      if (timerId === null) {
-        timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, configTimeout, () => {
-          notification.dismiss()
-          timerId = null
-          return GLib.SOURCE_REMOVE
-        })
-      }
-    }
-  }
-
-  const stopTimer = () => {
-    if (timerId !== null) {
-      GLib.source_remove(timerId)
-      timerId = null
-    }
-  }
-
-  // Handle local timer lifecycle reactively
+  // Notify parent of expanded state so the per-notification auto-dismiss
+  // timer (owned by Notifications, keyed by notif.id) pauses while expanded
+  // and resumes when collapsed. Owning the timer outside the card prevents
+  // orphaned GLib timers when listBox rebuilds on list updates.
   createEffect(() => {
-    if (collapsed()) {
-      startTimer()
-    } else {
-      stopTimer()
-    }
+    onExpandedChange(expanded())
   })
 
   const summaryText = createComputed(() => {
     const raw = notification.summary || ""
-    if (collapsed()) {
+    if (!expanded()) {
       const maxLen = configState().notifications.summary_max_length ?? 50
       if (raw.length > maxLen) {
         return raw.slice(0, maxLen).trim() + "..."
@@ -365,18 +406,26 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
   return (
     <box
       $={(self) => {
-        self.connect("destroy", () => {
-          stopTimer()
-        })
+        // Click toggles the pinned (expanded/collapsed) state
+        const click = new Gtk.GestureClick()
+        click.connect("pressed", () => setCollapsed(!collapsed()))
+        self.add_controller(click)
+
+        // Hovering expands the card and pauses the auto-dismiss timer;
+        // leaving the card restores the pinned state and resumes the timer.
+        // enter/leave are event-driven (no continuous motion tracking).
+        const motion = new Gtk.EventControllerMotion()
+        motion.connect("enter", () => setHovered(true))
+        motion.connect("leave", () => setHovered(false))
+        self.add_controller(motion)
       }}
-      class={createComputed(() => `notification-card ${urgencyClass} ${collapsed() ? "collapsed" : "expanded"}`)}
+      class={createComputed(() => `notification-card ${urgencyClass} ${expanded() ? "expanded" : "collapsed"}`)}
       css={`border-radius: ${hyprRounding}px;`}
       widthRequest={360}
     >
-      <Gtk.GestureClick onPressed={() => setCollapsed(!collapsed())} />
       <box orientation={Gtk.Orientation.HORIZONTAL} spacing={12} valign={Gtk.Align.START} hexpand>
         {/* Icon / avatar */}
-        {getNotificationIcon(notification, collapsed)}
+        {getNotificationIcon(notification, expanded)}
 
         {/* Content */}
         <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
@@ -384,7 +433,7 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
             label={notification.app_name || "Notification"}
             class="app-name"
             halign={Gtk.Align.START}
-            visible={createComputed(() => !collapsed())}
+            visible={expanded}
           />
 
           {/* Summary collapsed (single line, ellipsized) */}
@@ -395,7 +444,7 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
             hexpand
             xalign={0}
             ellipsize={Pango.EllipsizeMode.END}
-            visible={collapsed}
+            visible={collapsedVisible}
           />
 
           {/* Summary expanded (multi-line, wrapped by word) */}
@@ -408,7 +457,7 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
             wrap
             wrapMode={Pango.WrapMode.WORD}
             maxWidthChars={32}
-            visible={createComputed(() => !collapsed())}
+            visible={expanded}
           />
 
           {/* Body expanded (multi-line, wrapped by word) */}
@@ -420,9 +469,8 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
             xalign={0}
             wrap
             wrapMode={Pango.WrapMode.WORD}
-            useMarkup
             maxWidthChars={32}
-            visible={createComputed(() => !collapsed() && !!notification.body)}
+            visible={createComputed(() => expanded() && !!notification.body)}
           />
 
           {notification.actions && notification.actions.length > 0 && (
@@ -430,7 +478,7 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
               orientation={Gtk.Orientation.HORIZONTAL}
               class="actions-box"
               spacing={8}
-              visible={createComputed(() => !collapsed())}
+              visible={expanded}
             >
               {notification.actions.map(action => (
                 <button onClicked={() => notification.invoke(action.id)}>
@@ -445,11 +493,11 @@ function NotificationCard({ notification, corner, isCorner, isNew }: Notificatio
         <box
           orientation={Gtk.Orientation.HORIZONTAL}
           spacing={6}
-          valign={createComputed(() => collapsed() ? Gtk.Align.CENTER : Gtk.Align.START)}
+          valign={createComputed(() => expanded() ? Gtk.Align.START : Gtk.Align.CENTER)}
           class="control-box"
         >
           <image
-            iconName={createComputed(() => collapsed() ? "pan-down-symbolic" : "pan-up-symbolic")}
+            iconName={createComputed(() => expanded() ? "pan-up-symbolic" : "pan-down-symbolic")}
             class="expand-arrow"
           />
           <button
@@ -476,15 +524,17 @@ interface NotificationItemProps {
   transitionType: Gtk.RevealerTransitionType
   halign: Gtk.Align
   isNew?: boolean
+  onExpandedChange: (expanded: boolean) => void
 }
 
-function NotificationItem({ notif, revealed, corner, isCorner, transitionType, halign, isNew }: NotificationItemProps) {
+function NotificationItem({ notif, revealed, corner, isCorner, transitionType, halign, isNew, onExpandedChange }: NotificationItemProps) {
   const card = (
     <NotificationCard
       notification={notif}
       corner={corner}
       isCorner={isCorner}
       isNew={isNew}
+      onExpandedChange={onExpandedChange}
     />
   )
   return (
@@ -516,6 +566,76 @@ export default function Notifications() {
   const [list, setList] = createState(initialNotifs)
   const hasRevealed = createComputed(() => list().some(item => item.revealed))
 
+  // Per-notification auto-dismiss timers keyed by notif.id so rebuilding
+  // listBox (e.g. revealed false -> true, or another notification arriving)
+  // cannot leak orphaned GLib timers that dismiss an expanded card.
+  const timers = new Map<number, number>()
+  const expandedIds = new Set<number>()
+
+  const getDismissPolicy = () => configState.peek().notifications.dismiss_policy ?? "all"
+
+  const stopTimer = (id: number) => {
+    const timerId = timers.get(id)
+    if (timerId !== undefined) {
+      GLib.source_remove(timerId)
+      timers.delete(id)
+    }
+  }
+
+  const stopAllTimers = () => {
+    for (const timerId of timers.values()) {
+      GLib.source_remove(timerId)
+    }
+    timers.clear()
+  }
+
+  const startTimer = (notification: AstalNotifd.Notification) => {
+    const id = notification.id
+    const policy = getDismissPolicy()
+    if (policy === "one" && expandedIds.has(id)) return
+    if (policy === "all" && expandedIds.size > 0) return
+    const configTimeout = configState.peek().notifications.timeout ?? 10000
+    if (configTimeout > 0 && notification.urgency !== AstalNotifd.Urgency.CRITICAL) {
+      if (!timers.has(id)) {
+        const timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, configTimeout, () => {
+          timers.delete(id)
+          notification.dismiss()
+          return GLib.SOURCE_REMOVE
+        })
+        timers.set(id, timerId)
+      }
+    }
+  }
+
+  const restartPausedTimers = () => {
+    for (const item of list.peek()) {
+      if (item.isNew && !expandedIds.has(item.notif.id)) {
+        startTimer(item.notif)
+      }
+    }
+  }
+
+  const handleExpandedChange = (notif: AstalNotifd.Notification, isNew: boolean | undefined, isExpanded: boolean) => {
+    const policy = getDismissPolicy()
+    if (isExpanded) {
+      expandedIds.add(notif.id)
+      if (policy === "all") {
+        stopAllTimers()
+      } else if (policy === "one") {
+        stopTimer(notif.id)
+      }
+    } else {
+      expandedIds.delete(notif.id)
+      if (policy === "all") {
+        if (expandedIds.size === 0) {
+          restartPausedTimers()
+        }
+      } else if (isNew) {
+        startTimer(notif)
+      }
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Incoming notification
   // -------------------------------------------------------------------------
@@ -527,11 +647,13 @@ export default function Notifications() {
     const existingIndex = current.findIndex(item => item.notif.id === id)
 
     if (existingIndex !== -1) {
-      // Update existing entry in-place
+      // Update existing entry in-place (no sound for updates of known notifications)
       const updated = [...current]
       updated[existingIndex] = { notif: n, revealed: true, isNew: true }
       setList(updated)
     } else {
+      playNotificationSound()
+
       // Insert with revealed=false, then flip to true on the next idle tick
       const isTop = corner.peek() === "top-left" || corner.peek() === "top-right"
       const next = isTop
@@ -549,24 +671,24 @@ export default function Notifications() {
   })
 
   // -------------------------------------------------------------------------
-  // Dismissed / resolved notification — animate out, then remove
+  // Dismissed / resolved notification — remove immediately (single step)
   // -------------------------------------------------------------------------
+  // The item is dropped from the list in the same pass that removes its
+  // content, so the window (and with it the card background and fillets) is
+  // unmapped together with the content — the same single-step hide the
+  // VolumeOsd uses. A separate "collapse the revealer, then remove after the
+  // transition" pass made the background outlive the content: the list
+  // rebuild below recreates the revealer already collapsed (no exit
+  // animation plays), while the shared monolithic background/fillets stayed
+  // rendered until the delayed cleanup ran.
   notifd.connect("resolved", (_, id) => {
+    stopTimer(id)
+    const wasExpanded = expandedIds.delete(id)
     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-      const current = list.peek()
-      const index = current.findIndex(item => item.notif.id === id)
-      if (index === -1) return GLib.SOURCE_REMOVE
-
-      // Collapse the revealer first
-      const updated = [...current]
-      updated[index] = { ...updated[index], revealed: false }
-      setList(updated)
-
-      // Remove from list after the transition finishes
-      GLib.timeout_add(GLib.PRIORITY_DEFAULT, 260, () => {
-        setList(list.peek().filter(item => item.notif.id !== id))
-        return GLib.SOURCE_REMOVE
-      })
+      setList(list.peek().filter(item => item.notif.id !== id))
+      if (wasExpanded && getDismissPolicy() === "all" && expandedIds.size === 0) {
+        restartPausedTimers()
+      }
       return GLib.SOURCE_REMOVE
     })
   })
@@ -654,6 +776,7 @@ export default function Notifications() {
                 corner={activeCorner}
                 isCorner={false}
                 isNew={isNew}
+                onExpandedChange={(isExpanded) => handleExpandedChange(notif, isNew, isExpanded)}
               />
             </Gtk.Revealer>
           ))}
@@ -676,6 +799,7 @@ export default function Notifications() {
                 transitionType={tt}
                 halign={hal}
                 isNew={isNew}
+                onExpandedChange={(isExpanded) => handleExpandedChange(notif, isNew, isExpanded)}
               />
             )
           })}

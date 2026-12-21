@@ -1,0 +1,68 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+window.time-osd-window,
+window#time-osd {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+
+  box.time-osd-window-box {
+    background-color: transparent;
+    background-image: none;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+  }
+
+  .time-osd-fillet-left,
+  .time-osd-fillet-right {
+    color: $default-bg;
+  }
+}
+
+.time-osd-card {
+  background: $default-bg;
+  color: $default-fg;
+  padding: 10px 16px;
+  margin: 0px;
+  box-shadow: none;
+  border: none;
+}
+
+.time-osd-icon {
+  color: $default-fg;
+}
+
+.time-osd-time {
+  color: $default-fg;
+  font-weight: bold;
+  font-size: 1.4em;
+}
+
+.time-osd-date {
+  color: $default-fg;
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+
+// Global backup rules for fillets color and transparency
+.time-osd-fillet-left,
+.time-osd-fillet-right {
+  color: $default-bg;
+}
+
+.time-osd-window,
+#time-osd {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}

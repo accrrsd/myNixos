@@ -44,10 +44,19 @@
   "notifications": {
     "corner": "top-right",
     "mode": "monolithic",
-    "timeout": 5000,
+    "timeout": 10000,
     "collapsed_by_default": true,
     "summary_max_length": 50,
     "monolithic_spacing": 6,
-    "icon_size": 44
+    "icon_size": 44,
+    "dismiss_policy": "all",
+    "expand_on_hover": true,
+    "sound_enabled": true,
+    "sound_file": "",
+    "sound_volume": 1.0
+  },
+  "time_osd": {
+    "auto_hide_timeout": 0,
+    "above_windows": false
   }
 }

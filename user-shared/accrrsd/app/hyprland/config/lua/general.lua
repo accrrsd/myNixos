@@ -16,7 +16,10 @@ hl.config({
   },
   input = {
     kb_layout = "us,ru",
-    kb_options = "fkeys:basic_13-24",
+    -- grp:alt_shift_toggle: native Alt+Shift layout switch (works regardless
+    -- of which modifier is pressed first — the 0.56+ keybind engine's
+    -- release-binds do not, see hyprland#13232)
+    kb_options = "fkeys:basic_13-24,grp:alt_shift_toggle",
     follow_mouse = 2,
     force_no_accel = 1
   },

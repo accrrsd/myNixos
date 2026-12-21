@@ -22,7 +22,7 @@
 
 
   # enable virtual machine
-  virtualisation.vmware.host.enable = true;
+  # virtualisation.vmware.host.enable = true;
 
 
 #   # Enable Podman

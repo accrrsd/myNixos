@@ -73,7 +73,10 @@
     # tech stuff
       lazygit
       htop
-      ngrok # allows live tunneling, for example - use local ai proxi 
+      btop
+      # ngrok # allows live tunneling, for example - use local ai proxi
+      # disabled: bin.ngrok.com CDN unreachable from this network (no IPv6 route,
+      # IPv4 TLS reset). Re-enable when a network can reach it. 
 
     # gaming
       wineWow64Packages.stable
@@ -82,7 +85,7 @@
     # ai stuff
       sillytavern
       lmstudio
-      (pkgs.llama-cpp.override { cudaSupport = true; })
+      # llama-cpp moved to flake-modules/llama-cpp (install: nix profile install)
       opencode
 
     # no category
