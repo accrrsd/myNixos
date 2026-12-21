@@ -3,6 +3,7 @@ import ScreenBorder from "./widget/ScreenBorder"
 import Applauncher from "./widget/Launcher"
 import Notifications from "./widget/Notifications"
 import VolumeOsd from "./widget/VolumeOsd"
+import TimeOsd from "./widget/TimeOsd"
 import { Gtk } from "ags/gtk4"
 
 let appLauncher: Gtk.Window
@@ -38,6 +39,9 @@ app.start({
 
     const volumeOsd = VolumeOsd() as Gtk.Window
     app.add_window(volumeOsd)
+
+    const timeOsd = TimeOsd() as Gtk.Window
+    app.add_window(timeOsd)
 
     app.get_monitors().map(monitor => {
       ScreenBorder(monitor)

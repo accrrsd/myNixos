@@ -88,12 +88,21 @@ in
       sync-bt
     ];
 
-    # Enable media control buttons on Bluetooth headphones
+    # Enable media control buttons on Bluetooth headphones.
+    # bluez already ships its own mpris-proxy user unit and is part of
+    # systemd.packages, so NixOS installs this definition as a drop-in
+    # override on top of it. Setting serviceConfig.ExecStart here too would
+    # duplicate ExecStart= and systemd would refuse the unit
+    # ("more than one ExecStart= setting") — ExecStart comes from bluez's unit;
+    # only ordering/restart overrides and wantedBy (for enablement) belong here.
     systemd.user.services.mpris-proxy = {
       description = "MPRIS proxy for Bluetooth media controls";
-      after = [ "network.target" "sound.target" ];
+      after = [ "bluetooth.target" "network.target" "sound.target" ];
       wantedBy = [ "default.target" ];
-      serviceConfig.ExecStart = "${pkgs.bluez}/bin/mpris-proxy";
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
     };
   };
 }

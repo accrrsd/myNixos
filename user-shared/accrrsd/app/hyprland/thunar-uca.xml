@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open Terminal Here</name>
+	<submenu></submenu>
+	<unique-id>1700000000000001-1</unique-id>
+	<command>@terminal@ --directory %f</command>
+	<description>Open a terminal in the current folder</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<startup-notify/>
+</action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Extract Here (ouch)</name>
+	<submenu></submenu>
+	<unique-id>1700000000000002-2</unique-id>
+	<command>ouch decompress -y --dir %d %F</command>
+	<description>Extract selected archive(s) into the current folder with ouch</description>
+	<range>*</range>
+	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.bz2;*.tbz2;*.tar.xz;*.txz;*.tar.zst;*.tzst;*.gz;*.bz2;*.xz;*.zst;*.7z;*.rar</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>archive-insert</icon>
+	<name>Compress to .7z (ouch)</name>
+	<submenu></submenu>
+	<unique-id>1700000000000003-3</unique-id>
+	<command>ouch compress -y %F %f.7z</command>
+	<description>Compress selected file(s) or folder(s) into a .7z archive with ouch</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<other-files/>
+</action>
+</actions>

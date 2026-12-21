@@ -15,6 +15,12 @@ in {
       default = "hyprconf";
       description = "Which config scheme to use"; 
     };
+
+    terminal = lib.mkOption {
+      type = lib.types.str;
+      default = "kitty";
+      description = "Terminal emulator used for context-menu actions like Thunar 'Open Terminal Here'";
+    };
   };
   config = {
 
@@ -25,8 +31,18 @@ in {
       mousepad # simple text editor
     ];
 
+    dconf.settings = {
+      # disable mousepad tabs
+      "org/xfce/mousepad/preferences/window" = {
+        opening-mode = "window";
+      };
+    };
+
+
     xdg.configFile."hypr/config-files".source = ./config;
     xdg.configFile."hypr/color-schemes".source = ./color-scheme;
+    xdg.configFile."Thunar/uca.xml".text =
+      builtins.replaceStrings [ "@terminal@" ] [ cfg.terminal ] (builtins.readFile ./thunar-uca.xml);
 
     wayland.windowManager.hyprland.configType = cfg.configType;
 

@@ -517,7 +517,7 @@ export default function Applauncher() {
                   >
                     <box spacing={24}>
                       <image iconName={icon} pixelSize={launcherIconSize} />
-                      <label label={name} maxWidthChars={40} />
+                      <label label={name} maxWidthChars={60} />
                     </box>
                   </button>
                 </Gtk.Revealer>

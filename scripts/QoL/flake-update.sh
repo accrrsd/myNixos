@@ -15,6 +15,25 @@ if [ $# -gt 0 ]; then
     shift
 fi
 
+notify() {
+    local urgency="$1"
+    local title="$2"
+    local body="$3"
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -u "$urgency" "$title" "$body" || true
+    fi
+}
+
+on_exit() {
+    local exit_code=$?
+    if [ "$exit_code" -eq 0 ]; then
+        notify "normal" "Flake Update" "Update completed successfully for '${TARGET_HOST}'"
+    else
+        notify "critical" "Flake Update" "Update failed for '${TARGET_HOST}' (exit code: ${exit_code})"
+    fi
+}
+trap on_exit EXIT
+
 FLAKE_DIR="/nixos-config/systems/${TARGET_HOST}/flake"
 
 if [ $# -gt 0 ]; then

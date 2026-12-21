@@ -14,8 +14,11 @@ hl.bind("PRINT", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
 hl.bind(mod .. " + PRINT", hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
 hl.bind(mod .. " + SHIFT + PRINT", hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
 
--- Layout change on alt shift
-hl.bind("ALT + SHIFT + Alt_L", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { release = true, locked = true, dont_inhibit = true })
+-- Layout switch is handled natively by xkb: see general.lua
+-- (kb_options = grp:alt_shift_toggle). The old release-bind
+-- (ALT + SHIFT + Alt_L -> switchxkblayout) broke in Hyprland 0.56+, where
+-- release binds match against the modifiers latched at *press* time — it
+-- only fired if Shift was already held when Alt_L went down.
 
 -- Window manipulation
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))

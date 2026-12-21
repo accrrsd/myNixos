@@ -11,7 +11,6 @@
     ../system-modules/hardware/sound.nix
     ../system-modules/hardware/networking.nix
     ../system-modules/hardware/printing.nix
-    ../system-modules/hardware/virtualization.nix
     ../system-modules/hardware/systemd.nix
     ../system-modules/hardware/keyboard-layout.nix
   ];
@@ -67,8 +66,7 @@
     killall # analogue of pkill -f
     nix-index # indexes nix packages
     deadnix # nix unused code search
-    zip # zip and 
-    unzip # unzip files
+    ouch # universal zip and unzip without many deps (without winrar because it really heavy deps)
   ];
 
   # Default DE
