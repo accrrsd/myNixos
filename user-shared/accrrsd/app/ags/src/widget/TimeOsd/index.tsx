@@ -8,6 +8,7 @@ import {
   eraserRadius,
   createCornerWidget,
   configState,
+  getEffectiveOpacity,
   applyStyle
 } from "../../settingsParser"
 import { timeOsdTriggerState } from "../../events"
@@ -119,7 +120,8 @@ export default function TimeOsd() {
     eraserRadius,
     eraserRadius,
     "time-osd-fillet-left",
-    Gtk.Align.START
+    Gtk.Align.START,
+    () => getEffectiveOpacity()
   )
 
   const rightFillet = createCornerWidget(
@@ -129,7 +131,8 @@ export default function TimeOsd() {
     eraserRadius,
     eraserRadius,
     "time-osd-fillet-right",
-    Gtk.Align.START
+    Gtk.Align.START,
+    () => getEffectiveOpacity()
   )
 
   return (
@@ -159,12 +162,13 @@ export default function TimeOsd() {
             spacing={12}
             name="time-osd-content"
             class="time-osd-card"
-            css={`
-              border-top-left-radius: 0px;
-              border-top-right-radius: 0px;
-              border-bottom-left-radius: ${hyprRounding}px;
-              border-bottom-right-radius: ${hyprRounding}px;
-            `}
+            css={createComputed(() => `.time-osd-card {
+  background: alpha(@window_bg_color, ${getEffectiveOpacity()});
+  border-top-left-radius: 0px;
+  border-top-right-radius: 0px;
+  border-bottom-left-radius: ${hyprRounding}px;
+  border-bottom-right-radius: ${hyprRounding}px;
+}`)}
           >
             <image
               iconName="preferences-system-time-symbolic"

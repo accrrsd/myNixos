@@ -30,13 +30,15 @@
           "template": " | ",
           "type": "text"
         },
-        {          
+        {
           "style": "plain",
           "template": "{{ .Path }}",
           "type": "path",
           "options": {
-            "folder_separator_icon": " \uf061 ",
-            "home_icon": "\ueb06 "
+            "style": "powerlevel",
+            "max_width": 55,
+            "folder_separator_icon": "/",
+            "home_icon": "\ueb06"
           }
         }
       ],

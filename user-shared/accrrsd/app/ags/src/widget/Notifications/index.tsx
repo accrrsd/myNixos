@@ -1,17 +1,18 @@
 import { createState, createComputed, createEffect } from "ags"
 import { Astal, Gtk } from "ags/gtk4"
-import app from "ags/gtk4/app"
 import { subprocess } from "ags/process"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import AstalNotifd from "gi://AstalNotifd"
 import Pango from "gi://Pango"
 import style from "./style.scss"
+import AttachedPanel, { PanelAnchor } from "../../attachedPanel"
 import {
   gaps,
   eraserRadius,
   hyprRounding,
   createCornerWidget,
+  getEffectiveOpacity,
   configState,
   applyStyle
 } from "../../settingsParser"
@@ -92,7 +93,11 @@ function createNotificationFillet(
     cy,
     eraserRadius,
     "notification-fillet",
-    valign
+    valign,
+    // Bind the fillet's cairo alpha to the effective surface opacity so the fillet
+    // and the card/container share the exact same color+alpha (single-level
+    // transparency — no opaque-fillet-vs-translucent-card seam at the corner).
+    () => getEffectiveOpacity()
   )
   if (halign !== undefined) {
     da.halign = halign
@@ -101,64 +106,8 @@ function createNotificationFillet(
 }
 
 // ---------------------------------------------------------------------------
-// Fillet / radius helpers (depend only on corner, not reactive state)
+// Fillet helpers (depend only on corner, not reactive state)
 // ---------------------------------------------------------------------------
-
-/**
- * Returns corner-radius CSS for the notification card based on which screen
- * corner it occupies and whether it is the "corner card" (touching the edge).
- */
-function getContentStyle(corner: string, isCorner: boolean): string {
-  if (isCorner) {
-    switch (corner) {
-      case "top-left":
-        return `
-          border-top-left-radius: ${hyprRounding}px;
-          border-bottom-right-radius: ${hyprRounding}px;
-          border-top-right-radius: 0px;
-          border-bottom-left-radius: 0px;
-        `
-      case "top-right":
-        return `
-          border-top-right-radius: ${hyprRounding}px;
-          border-bottom-left-radius: ${hyprRounding}px;
-          border-top-left-radius: 0px;
-          border-bottom-right-radius: 0px;
-        `
-      case "bottom-left":
-        return `
-          border-bottom-left-radius: ${hyprRounding}px;
-          border-top-right-radius: ${hyprRounding}px;
-          border-bottom-right-radius: 0px;
-          border-top-left-radius: 0px;
-        `
-      case "bottom-right":
-        return `
-          border-bottom-right-radius: ${hyprRounding}px;
-          border-top-left-radius: ${hyprRounding}px;
-          border-bottom-left-radius: 0px;
-          border-top-right-radius: 0px;
-        `
-    }
-  }
-
-  // Side-only card (not touching the screen corner)
-  const isLeftBorder = corner === "top-left" || corner === "bottom-left"
-  if (isLeftBorder) {
-    return `
-      border-top-right-radius: ${hyprRounding}px;
-      border-bottom-right-radius: ${hyprRounding}px;
-      border-top-left-radius: 0px;
-      border-bottom-left-radius: 0px;
-    `
-  }
-  return `
-    border-top-left-radius: ${hyprRounding}px;
-    border-bottom-left-radius: ${hyprRounding}px;
-    border-top-right-radius: 0px;
-    border-bottom-right-radius: 0px;
-  `
-}
 
 /**
  * Wraps `contentWidget` with the appropriate concave corner fillets so that
@@ -420,7 +369,40 @@ function NotificationCard({ notification, corner, isCorner, onExpandedChange }: 
         self.add_controller(motion)
       }}
       class={createComputed(() => `notification-card ${urgencyClass} ${expanded() ? "expanded" : "collapsed"}`)}
-      css={`border-radius: ${hyprRounding}px;`}
+      // Full-selector rule (contains braces) so gnim uses it verbatim instead of
+      // wrapping it in `* { ... }` — a `*` rule here would cascade the background
+      // and any opacity to every descendant, compounding the transparency.
+      // Single mode: the card is its own surface, so transparency is baked into
+      // the background (never CSS `opacity`). Monolithic mode: the AttachedPanel
+      // surface already provides the transparency, so the card stays opaque and
+      // takes its background from the scss `.notifications-monolithic-container
+      // .notification-card` override — transparency applied exactly once.
+      css={createComputed(() => {
+        const op = getEffectiveOpacity()
+        const isMonolithic = (configState().notifications.mode || "single") === "monolithic"
+        const bg = isMonolithic ? "" : `background: alpha(@window_bg_color, ${op});`
+        let radii = `border-radius: ${hyprRounding}px;`
+        if (!isMonolithic && isCorner) {
+          switch (corner) {
+            case "top-left":
+              radii = `border-top-left-radius: ${eraserRadius}px; border-bottom-right-radius: ${hyprRounding}px; border-top-right-radius: 0px; border-bottom-left-radius: 0px;`
+              break
+            case "top-right":
+              radii = `border-top-right-radius: ${eraserRadius}px; border-bottom-left-radius: ${hyprRounding}px; border-top-left-radius: 0px; border-bottom-right-radius: 0px;`
+              break
+            case "bottom-left":
+              radii = `border-bottom-left-radius: ${eraserRadius}px; border-top-right-radius: ${hyprRounding}px; border-bottom-right-radius: 0px; border-top-left-radius: 0px;`
+              break
+            case "bottom-right":
+              radii = `border-bottom-right-radius: ${eraserRadius}px; border-top-left-radius: ${hyprRounding}px; border-bottom-left-radius: 0px; border-top-right-radius: 0px;`
+              break
+          }
+        }
+        return `.notification-card {
+  ${radii}
+  ${bg}
+}`
+      })}
       widthRequest={360}
     >
       <box orientation={Gtk.Orientation.HORIZONTAL} spacing={12} valign={Gtk.Align.START} hexpand>
@@ -668,6 +650,11 @@ export default function Notifications() {
         return GLib.SOURCE_REMOVE
       })
     }
+
+    // Start (or keep, via the !timers.has(id) guard) the auto-dismiss timer
+    // for this notification. Without this, notifications that are never
+    // expanded would never get a timer and would never auto-dismiss.
+    startTimer(n)
   })
 
   // -------------------------------------------------------------------------
@@ -757,12 +744,16 @@ export default function Notifications() {
     }
 
     if (activeMode === "monolithic") {
-      const containerBox = (
-        <box
-          orientation={Gtk.Orientation.VERTICAL}
-          class="notifications-monolithic-container"
+      // The universal attached-panel container replaces the old monolithic
+      // containerBox + wrapWithFillets: it bakes the surface transparency into
+      // the background (single-level, no compounded opacity) and draws the
+      // corner fillets with the same color+alpha. The window-level box already
+      // provides alignment and edge margins, so no halign/valign/margins here.
+      const panel = (
+        <AttachedPanel
+          anchor={activeCorner as PanelAnchor}
+          className="notifications-monolithic-container"
           spacing={createComputed(() => configState().notifications.monolithic_spacing ?? 6)}
-          css={getContentStyle(activeCorner, true)}
           widthRequest={360}
         >
           {currentList.map(({ notif, revealed, isNew }) => (
@@ -780,10 +771,9 @@ export default function Notifications() {
               />
             </Gtk.Revealer>
           ))}
-        </box>
+        </AttachedPanel>
       )
-      const wrapped = wrapWithFillets(containerBox, activeCorner, true)
-      listBox.append(wrapped)
+      listBox.append(panel)
     } else {
       const isTop = activeCorner === "top-left" || activeCorner === "top-right"
       const singleBox = (

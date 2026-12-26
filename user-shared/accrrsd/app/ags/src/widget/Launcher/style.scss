@@ -38,31 +38,18 @@ window#launcher {
   }
 
   box#launcher-content {
-    background: $default-bg;
+    background: transparent;
     min-width: 680px;
     /* Width matching the user's layout preferences */
     padding: 16px;
     box-shadow: none;
     border: none;
 
-    entry {
-      background: $default-entry-bg;
-      background: $matugen-entry-bg;
-      border-radius: 8px;
+    entry.launcher-search-bar {
       padding: 10px 14px;
       margin-bottom: 12px;
-      color: $default-entry-fg;
-      color: $default-bg;
       font-size: 1.1em;
       /* scales relative to inherited launcherFont setting */
-      caret-color: $default-entry-fg;
-      caret-color: $default-bg;
-      outline: none;
-
-      &:focus {
-        border-color: $default-select-bg;
-        border-color: $matugen-accent;
-      }
     }
 
     separator {
@@ -114,6 +101,12 @@ window#launcher {
           }
         }
       }
+    }
+
+    .launcher-page-indicator {
+      font-size: 0.8em;
+      opacity: 0.5;
+      margin-top: 8px;
     }
   }
 

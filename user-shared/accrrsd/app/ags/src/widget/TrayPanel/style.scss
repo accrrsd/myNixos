@@ -1,0 +1,53 @@
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// dart-sass cannot apply alpha() to a placeholder string, so the
+// GTK-level alpha() calls are passed through to the output verbatim.
+$fg-soft-70: #{"alpha(@window_fg_color, 0.7)"};
+$accent-soft-18: #{"alpha(@accent_color, 0.18)"};
+$outline-soft-60: #{"alpha(@outline_variant, 0.6)"};
+
+window.tray-panel-window,
+window#tray-panel {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.tray-panel-card {
+  color: $default-fg;
+  padding: 12px;
+  min-width: 64px;
+  box-shadow: none;
+}
+
+.tray-section-title {
+  font-weight: bold;
+  font-size: 0.85em;
+  color: $matugen-accent;
+  margin-bottom: 2px;
+}
+
+.tray-empty {
+  font-size: 0.85em;
+  color: $fg-soft-70;
+}
+
+.tray-item-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.tray-item-btn:hover {
+  background: $accent-soft-18;
+  border-color: $outline-soft-60;
+}

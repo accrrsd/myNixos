@@ -1,6 +1,7 @@
-// https://gitlab.gnome.org/GNOME/gtk/-/blob/gtk-3-24/gtk/theme/Adwaita/_colors-public.scss
-$fg-color: #{"@theme_fg_color"};
-$bg-color: #{"@theme_bg_color"};
+// Theme colors come from matugen's generated colors-gtk4.css (prepended by
+// applyStyle), which defines @window_fg_color / @window_bg_color.
+$fg-color: #{"@window_fg_color"};
+$bg-color: #{"@window_bg_color"};
 
 window.Bar {
   background: transparent;

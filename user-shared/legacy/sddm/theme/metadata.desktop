@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Lavender
+Description=Minimalist lavender greeter theme
+Author=accrrsd
+License=MIT
+Version=1.0
+Type=sddm-theme
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=lavender
+Theme-API=2.0
+QtVersion=6

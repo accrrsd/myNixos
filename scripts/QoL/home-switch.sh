@@ -19,6 +19,28 @@ notify() {
     fi
 }
 
+emit_rebuild_signal() {
+    local exit_code="${1:-0}"
+    local status="failure"
+    if [[ "$exit_code" -eq 0 ]]; then
+        status="success"
+    fi
+
+    local signal_dir="$HOME/.cache/rebuild-signal"
+    mkdir -p "$signal_dir"
+    local signal_file="$signal_dir/signal.json"
+
+    cat > "$signal_file" <<EOF
+{
+  "time": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "source": "home-switch",
+  "host": "$(hostname)",
+  "status": "${status}",
+  "exit_code": ${exit_code}
+}
+EOF
+}
+
 on_exit() {
     local exit_code=$?
     if [[ "$exit_code" -eq 0 ]]; then
@@ -26,6 +48,7 @@ on_exit() {
     else
         notify "critical" "Home Manager" "Switch failed for '${TARGET_HOST}' (exit code: ${exit_code})"
     fi
+    emit_rebuild_signal "$exit_code"
 }
 trap on_exit EXIT
 

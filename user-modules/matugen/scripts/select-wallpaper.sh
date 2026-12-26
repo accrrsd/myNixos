@@ -9,6 +9,10 @@ if [[ "$MODE" != "dark" && "$MODE" != "light" ]]; then
     exit 1
 fi
 
+if ags request wallpaper "$SCHEME_NAME" "$MODE" 2>/dev/null; then
+    exit 0
+fi
+
 wall_dirs=(
     "/nixos-config/src/predefined-wallpaper"
     "$HOME/Pictures/Wallpapers"
@@ -20,26 +24,39 @@ rofi_theme="$HOME/.config/rofi/wall_select.rasi"
 
 mkdir -p "$cacheDir"
 
+has_magick=false
+if command -v magick >/dev/null 2>&1; then
+    has_magick=true
+fi
+
 get_thumbnail() {
     local full_path="$1"
     local hash=$(echo -n "$full_path" | sha256sum | cut -c1-12)
     echo "$cacheDir/$hash.png"
 }
 
-for wall_dir in "${wall_dirs[@]}"; do
-    [ -d "$wall_dir" ] || continue
-    find "$wall_dir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' imagen; do
-        thumbnail="$(get_thumbnail "$imagen")"
-        if [ ! -f "$thumbnail" ]; then
-            magick "$imagen" -strip -thumbnail "${monitor_res}x${monitor_res}^" -gravity center -extent "${monitor_res}x${monitor_res}" "$thumbnail"
-        fi
+if "$has_magick"; then
+    for wall_dir in "${wall_dirs[@]}"; do
+        [ -d "$wall_dir" ] || continue
+        find "$wall_dir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' imagen; do
+            thumbnail="$(get_thumbnail "$imagen")"
+            if [ ! -f "$thumbnail" ]; then
+                magick "$imagen" -strip -thumbnail "${monitor_res}x${monitor_res}^" -gravity center -extent "${monitor_res}x${monitor_res}" "$thumbnail"
+            fi
+        done
     done
-done
+fi
 
-wall_selection=$(find "${wall_dirs[@]}" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' imagen; do
-    thumbnail="$(get_thumbnail "$imagen")"
-    printf "%s\x00icon\x1f%s\n" "$imagen" "$thumbnail"
-done | shuf | rofi -wayland -dmenu -theme "$rofi_theme" -theme-str "element-icon{size:${monitor_res}px;border-radius:0px;}")
+if "$has_magick"; then
+    wall_selection=$(find "${wall_dirs[@]}" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' imagen; do
+        thumbnail="$(get_thumbnail "$imagen")"
+        printf "%s\x00icon\x1f%s\n" "$imagen" "$thumbnail"
+    done | shuf | rofi -wayland -dmenu -theme "$rofi_theme" -theme-str "element-icon{size:${monitor_res}px;border-radius:0px;}")
+else
+    wall_selection=$(find "${wall_dirs[@]}" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' imagen; do
+        printf "%s\n" "$imagen"
+    done | shuf | rofi -wayland -dmenu -theme "$rofi_theme")
+fi
 
 [[ -n "$wall_selection" ]] || exit 1
 

@@ -2,8 +2,8 @@
 $bg-color: #{"@window_bg_color"};
 
 .screen-border-line {
-  background-color: $bg-color;
-  background: $bg-color;
+  background-color: transparent;
+  background: transparent;
   box-shadow: none;
   border: none;
 }

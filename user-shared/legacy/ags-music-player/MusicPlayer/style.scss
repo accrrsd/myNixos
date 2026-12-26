@@ -1,0 +1,100 @@
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// dart-sass cannot apply alpha() to a placeholder string, so the
+// GTK-level alpha() calls are passed through to the output verbatim.
+$fg-soft-80: #{"alpha(@window_fg_color, 0.8)"};
+$fg-soft-75: #{"alpha(@window_fg_color, 0.75)"};
+$fg-soft-15: #{"alpha(@window_fg_color, 0.15)"};
+$fg-soft-08: #{"alpha(@window_fg_color, 0.08)"};
+$outline-soft-50: #{"alpha(@outline_variant, 0.5)"};
+$accent-soft-20: #{"alpha(@accent_color, 0.2)"};
+$accent-soft-25: #{"alpha(@accent_color, 0.25)"};
+
+window.music-player-window,
+window#music-player {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.music-player-card {
+  color: $default-fg;
+  padding: 16px;
+  min-width: 320px;
+  box-shadow: none;
+}
+
+.music-section-title {
+  font-weight: bold;
+  font-size: 0.85em;
+  color: $matugen-accent;
+}
+
+.music-title {
+  font-weight: bold;
+  font-size: 1.05em;
+}
+
+.music-subtitle {
+  font-size: 0.9em;
+  color: $fg-soft-80;
+}
+
+.music-time {
+  font-size: 0.8em;
+  color: $fg-soft-75;
+}
+
+.music-progress trough {
+  min-height: 6px;
+  border-radius: 3px;
+  background: $fg-soft-15;
+}
+
+.music-progress progress {
+  min-height: 6px;
+  border-radius: 3px;
+  background: $matugen-accent;
+}
+
+.music-ctrl-btn {
+  background: $fg-soft-08;
+  border: 1px solid $outline-soft-50;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.music-ctrl-btn:hover {
+  background: $accent-soft-20;
+}
+
+.music-ctrl-primary {
+  background: $accent-soft-25;
+}
+
+.music-search-hint {
+  font-size: 0.8em;
+  color: $fg-soft-75;
+}
+
+.music-search-btn {
+  background: $fg-soft-08;
+  border: 1px solid $outline-soft-50;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.music-search-btn:hover {
+  background: $accent-soft-20;
+}
+
+.music-loading-hint {
+  font-size: 0.8em;
+  color: $matugen-accent;
+}

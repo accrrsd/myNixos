@@ -19,3 +19,10 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("CLUTTER_BACKEND", "wayland")
+
+-- Cursor theme/size: Hyprland >= 0.57 removed the cursor:size / cursor:theme
+-- config options and reads these env vars instead; home.pointerCursor only
+-- writes ~/.Xresources (X11-only, never read by Hyprland on Wayland).
+-- Keep in sync with settings.nix and hyprconf/env.conf.
+hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+hl.env("XCURSOR_SIZE", "20")

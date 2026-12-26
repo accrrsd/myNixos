@@ -1,0 +1,19 @@
+// Unified matugen-styled ProgressBar component styles.
+$ui-surface: #{"@view_bg_color"};
+$ui-outline: #{"@outline_variant"};
+$ui-accent: #{"@accent_color"};
+
+progressbar.ui-progress-bar {
+  trough {
+    min-height: 6px;
+    border-radius: 999px;
+    background: $ui-surface;
+    border: 1px solid $ui-outline;
+  }
+
+  progress {
+    min-height: 6px;
+    border-radius: 999px;
+    background: $ui-accent;
+  }
+}

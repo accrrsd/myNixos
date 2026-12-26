@@ -6,7 +6,9 @@ hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 -- run ags or menu variable (rofi probably)
 hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("ags request toggle 2>/dev/null || " .. menu .. " -show drun"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd(browser))
-hl.bind(mod .. " + V", hl.dsp.exec_cmd("cliphist list | " .. menu .. " -dmenu | cliphist decode | wl-copy"))
+hl.bind(mod .. " + V", hl.dsp.exec_cmd("clipboard-picker"))
+-- emoji picker
+hl.bind(mod .. " + PERIOD", hl.dsp.exec_cmd("emoji-picker"))
 hl.bind(mod .. " + S", hl.dsp.layout("togglesplit"))
 
 -- ScreenShots
@@ -14,11 +16,10 @@ hl.bind("PRINT", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
 hl.bind(mod .. " + PRINT", hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
 hl.bind(mod .. " + SHIFT + PRINT", hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
 
--- Layout switch is handled natively by xkb: see general.lua
--- (kb_options = grp:alt_shift_toggle). The old release-bind
--- (ALT + SHIFT + Alt_L -> switchxkblayout) broke in Hyprland 0.56+, where
--- release binds match against the modifiers latched at *press* time — it
--- only fired if Shift was already held when Alt_L went down.
+-- Layout switch on Alt+Tab (explicit ALT, independent of mod).
+-- Press-binds work in Hyprland 0.56+ (only release-binds were broken,
+-- see hyprland#13232); Alt+Tab was previously unbound.
+hl.bind("ALT + TAB", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 
 -- Window manipulation
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))

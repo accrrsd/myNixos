@@ -5,7 +5,8 @@ binds {
     Mod+T { toggle-window-floating; }
     Mod+Space { spawn "rofi" "-show" "drun"; }
     Mod+B { spawn "firefox"; }
-    Mod+V { spawn "bash" "-c" "cliphist list | rofi -dmenu | cliphist decode | wl-copy"; }
+    Mod+V { spawn "clipboard-picker"; }
+    Mod+Period { spawn "emoji-picker"; }
 
     // ScreenShots (matching hyprshot bindings)
     Print { spawn "hyprshot" "-m" "region" "--clipboard-only"; }

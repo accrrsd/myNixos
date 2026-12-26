@@ -1,0 +1,157 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+// ==========================================
+// MATUGEN COLORS (ACTIVE THEME OVERRIDES)
+// ==========================================
+$matugen-accent: #{"@accent_color"};
+$matugen-surface: #{"@view_bg_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// Semi-transparent variants. The matugen @placeholders are resolved by GTK at
+// runtime, and dart-sass cannot apply alpha() to a placeholder string, so the
+// GTK-level alpha() calls are passed through to the output verbatim.
+$accent-soft-15: #{"alpha(@accent_color, 0.15)"};
+$accent-soft-50: #{"alpha(@accent_color, 0.5)"};
+$bg-soft-65: #{"alpha(@window_bg_color, 0.65)"};
+$bg-soft-90: #{"alpha(@window_bg_color, 0.9)"};
+
+window.wallpaper-menu-window,
+window#wallpaper-menu {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.wallpaper-menu-card {
+  color: $default-fg;
+  padding: 16px;
+  box-shadow: none;
+}
+
+.wallpaper-tabs {
+  margin-bottom: 12px;
+}
+
+.wallpaper-search {
+  min-width: 180px;
+}
+
+.wallpaper-tab {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: transparent;
+  color: $default-fg;
+  border: 1px solid transparent;
+
+  &:hover {
+    background: $accent-soft-15;
+  }
+
+  &.active {
+    background: $matugen-accent;
+    color: $default-bg;
+    font-weight: bold;
+  }
+}
+
+.wallpaper-grid {
+  padding: 4px;
+}
+
+.wallpaper-item {
+  padding: 4px;
+  border-radius: 10px;
+  background: $matugen-surface;
+  border: 2px solid transparent;
+
+  &:hover {
+    border-color: $accent-soft-50;
+  }
+
+  &.selected {
+    border-color: $matugen-accent;
+  }
+}
+
+.wallpaper-preview-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.wallpaper-preview {
+  border-radius: 8px;
+}
+
+.wallpaper-title {
+  font-size: 0.85em;
+  color: $default-fg;
+  margin-top: 4px;
+}
+
+.wallpaper-star-btn {
+  background: $bg-soft-65;
+  border-radius: 999px;
+  padding: 4px;
+  margin: 6px;
+  min-width: 24px;
+  min-height: 24px;
+  border: none;
+
+  &:hover {
+    background: $bg-soft-90;
+  }
+}
+
+.wallpaper-settings-panel {
+  min-width: 240px;
+  padding-left: 16px;
+  border-left: 1px solid $matugen-outline;
+}
+
+.wallpaper-section-title {
+  font-weight: bold;
+  font-size: 0.95em;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.wallpaper-hint {
+  font-size: 0.82em;
+  opacity: 0.7;
+}
+
+// ==========================================
+// MATUGEN OVERRIDES FOR INTERACTIVE WIDGETS
+// ==========================================
+// adw-gtk3 colors switch/scale/check via var(--accent-bg-color), which its
+// libadwaita-tweaks.css pins to a blue (@blue_3). Redefining the custom
+// property at window scope forces every themed accent inside the panel to
+// matugen: this provider is applied at USER priority AFTER
+// ~/.config/gtk-4.0/gtk.css, so it wins the tie. The explicit rules below
+// are a belt-and-braces fallback in case the variable does not cascade.
+window.wallpaper-menu-window {
+  --accent-bg-color: #{"@accent_color"};
+  --accent-fg-color: #{"@accent_fg_color"};
+
+  switch:checked {
+    background-color: $matugen-accent;
+    color: #{"@accent_fg_color"};
+  }
+
+  scale > trough > highlight {
+    background-color: $matugen-accent;
+  }
+
+  check:checked {
+    background-color: $matugen-accent;
+    color: $default-bg;
+  }
+}

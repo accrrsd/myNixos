@@ -29,7 +29,7 @@ in
         kitty # needed as base terminal
         hyprpolkitagent # auth
         hyprshot # screenshot tool specific for hyprland
-        (writeShellScriptBin "hyprExit" hyprExit)
+        (writeShellScriptBin "hyprexit" hyprExit)
       ];
 
       xdg.portal.config = {

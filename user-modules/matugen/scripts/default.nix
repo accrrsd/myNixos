@@ -63,5 +63,16 @@ let
   };
 
   startupMatugenUi = pkgs.writeShellScriptBin "startup-matugen-ui" (builtins.readFile ./startup-matugen-ui.sh);
+  clipboardPicker = pkgs.writeShellScriptBin "clipboard-picker" (builtins.readFile ./clipboard-picker.sh);
+  emojiList = pkgs.writeText "emoji-list.txt" (builtins.readFile ./emoji-list.txt);
+  # bake the emoji list store path into the script (@emojiList@) so the
+  # rofi fallback finds it regardless of how the script is invoked
+  emojiPicker = pkgs.replaceVarsWith {
+    name = "emoji-picker";
+    src = ./emoji-picker.sh;
+    replacements = { inherit emojiList; };
+    dir = "bin";
+    isExecutable = true;
+  };
 in
-[ selectWallpaper startupMatugenUi ]
+[ selectWallpaper startupMatugenUi clipboardPicker emojiPicker ]
