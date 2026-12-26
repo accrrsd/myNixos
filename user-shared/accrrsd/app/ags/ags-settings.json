@@ -11,10 +11,22 @@
       "transition_duration": null
     },
     "commands": {
-      "c": {
+      "calc": {
         "type": "calc",
         "name": "Calculator",
         "icon": "accessories-calculator"
+      },
+      "c": {
+        "type": "launch",
+        "exec": "ags request clipboard",
+        "name": "Clipboard",
+        "icon": "edit-paste"
+      },
+      "e": {
+        "type": "launch",
+        "exec": "ags request emoji",
+        "name": "Emoji",
+        "icon": "face-smile"
       },
       "t": {
         "type": "time",
@@ -38,6 +50,12 @@
         "exec": "xdg-open \"https://www.youtube.com/results?search_query={urlargs}\"",
         "name": "Youtube",
         "icon": "applications-internet"
+      },
+      "misc": {
+        "type": "launch",
+        "exec": "ags request misc",
+        "name": "Display & Sound",
+        "icon": "preferences-desktop-display"
       }
     }
   },
@@ -58,5 +76,10 @@
   "time_osd": {
     "auto_hide_timeout": 0,
     "above_windows": false
+  },
+  "appearance": {
+    "opacity": 0.92,
+    "border_opacity": 0.8,
+    "follow_system": true
   }
 }

@@ -27,7 +27,12 @@ in
   config = lib.mkIf cfg.enable {
     programs.ags = {
       enable = true;
-      extraPackages = map (name: inputs.astal.packages.${pkgs.stdenv.hostPlatform.system}.${name}) cfg.extraPackages;
+      # glib-networking provides the GIO TLS backend; the ags wrapper collects
+      # GIO_EXTRA_MODULES from buildInputs (extraPackages land there), which is
+      # required for AstalMpris cover-art downloads (https:// URLs).
+      extraPackages =
+        (map (name: inputs.astal.packages.${pkgs.stdenv.hostPlatform.system}.${name}) cfg.extraPackages)
+        ++ [ pkgs.glib-networking ];
     };
   };
 }

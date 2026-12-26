@@ -1,0 +1,82 @@
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// dart-sass cannot apply alpha() to a placeholder string, so the
+// GTK-level alpha() calls are passed through to the output verbatim.
+$fg-soft-70: #{"alpha(@window_fg_color, 0.7)"};
+$fg-soft-08: #{"alpha(@window_fg_color, 0.08)"};
+$fg-soft-55: #{"alpha(@window_fg_color, 0.55)"};
+$outline-soft-50: #{"alpha(@outline_variant, 0.5)"};
+$accent-soft-20: #{"alpha(@accent_color, 0.2)"};
+
+window.notes-panel-window,
+window#notes-panel {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.notes-panel-card {
+  color: $default-fg;
+  padding: 16px;
+  min-width: 320px;
+  box-shadow: none;
+}
+
+.notes-section-title {
+  font-weight: bold;
+  font-size: 0.9em;
+  color: $matugen-accent;
+}
+
+.notes-empty {
+  font-size: 0.85em;
+  color: $fg-soft-70;
+}
+
+.notes-btn {
+  background: $fg-soft-08;
+  border: 1px solid $outline-soft-50;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.notes-btn:hover {
+  background: $accent-soft-20;
+}
+
+.notes-copy-btn {
+  margin-top: 4px;
+}
+
+.notes-check-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  min-width: 24px;
+}
+
+.notes-task-label.done {
+  text-decoration: line-through;
+  color: $fg-soft-55;
+}
+
+.notes-del-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  min-width: 24px;
+  margin-right: 10px;
+  color: $fg-soft-70;
+}
+
+.notes-del-btn:hover {
+  background: $accent-soft-20;
+  border-radius: 4px;
+  color: $default-fg;
+}

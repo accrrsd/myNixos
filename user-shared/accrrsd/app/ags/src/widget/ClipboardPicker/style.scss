@@ -1,0 +1,70 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+// ==========================================
+// MATUGEN COLORS (ACTIVE THEME OVERRIDES)
+// ==========================================
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// Passed through verbatim: GTK resolves @placeholders at runtime and
+// dart-sass cannot apply alpha() to a placeholder string.
+$accent-soft-20: #{"alpha(@accent_color, 0.2)"};
+
+window.clipboard-picker-window,
+window#clipboard-picker {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.clipboard-picker-card {
+  color: $default-fg;
+  padding: 16px;
+  min-width: 480px;
+  min-height: 420px;
+  box-shadow: none;
+}
+
+.clipboard-entry-btn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: $default-fg;
+  border: none;
+
+  &:hover,
+  &:focus,
+  &.active {
+    background: $accent-soft-20;
+  }
+}
+
+.clipboard-empty {
+  opacity: 0.6;
+  padding: 24px;
+}
+
+popover.clipboard-preview-popover {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+
+  > contents {
+    color: $default-fg;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid $matugen-outline;
+    box-shadow: none;
+  }
+}
+
+.clipboard-preview-image {
+  border-radius: 6px;
+}

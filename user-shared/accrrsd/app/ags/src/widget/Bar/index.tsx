@@ -1,14 +1,14 @@
-import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { execAsync } from "ags/process"
 import { createPoll } from "ags/time"
 import style from "./style.scss"
+import { applyStyle } from "../../settingsParser"
 
 export default function Bar(gdkmonitor: Gdk.Monitor) {
   const time = createPoll("", 1000, "date")
   const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
 
-  app.apply_css(style)
+  applyStyle(style)
 
   return (
     <window

@@ -5,6 +5,7 @@ import Graphene from "gi://Graphene"
 import app from "ags/gtk4/app"
 import { execAsync } from "ags/process"
 import GLib from "gi://GLib"
+import Gio from "gi://Gio"
 import style from "./style.scss"
 import {
   gaps,
@@ -14,6 +15,7 @@ import {
   launcherFont,
   launcherIconSize,
   configState,
+  getEffectiveOpacity,
   CommandConfig,
   heightMode,
   computeIconSize,
@@ -23,8 +25,19 @@ import {
   applyStyle
 } from "../../settingsParser"
 import { appLauncherPlugins } from "./appLauncherPlugins"
+import SearchBar from "../../ui/SearchBar"
 
 const { BOTTOM } = Astal.WindowAnchor
+
+// AppImages and standalone executables in ~/AppImages have no .desktop
+// entries, so AstalApps (the xdg desktop database) never lists them. We scan
+// the directory directly and surface matching files as launcher items.
+const APPLICATION_IMAGES_DIR = `${GLib.get_home_dir()}/AppImages`
+
+// Plain executables in ~/AppImages are standalone console binaries (e.g.
+// herdr, a terminal TUI). Host them in a terminal so their UI has a place
+// to live; matches the hyprland `terminal` variable (kitty).
+const TERMINAL = "kitty"
 
 export interface LauncherItem {
   id: string
@@ -216,7 +229,8 @@ export default function Applauncher() {
     0,
     eraserRadius,
     "launcher-fillet-left",
-    Gtk.Align.END
+    Gtk.Align.END,
+    () => getEffectiveOpacity()
   )
 
   // Right fillet (concave corner)
@@ -227,8 +241,69 @@ export default function Applauncher() {
     0,
     eraserRadius,
     "launcher-fillet-right",
-    Gtk.Align.END
+    Gtk.Align.END,
+    () => getEffectiveOpacity()
   )
+
+  function appImageItems(query: string): LauncherItem[] {
+    const q = query.toLowerCase()
+    const items: LauncherItem[] = []
+
+    // The directory may not exist (fresh profile) — never throw from here.
+    try {
+      const dir = Gio.File.new_for_path(APPLICATION_IMAGES_DIR)
+      if (!dir.query_exists(null)) return items
+      const enumerator = dir.enumerate_children(
+        "standard::name,standard::type,access::can-execute",
+        Gio.FileQueryInfoFlags.NONE,
+        null
+      )
+
+      let info: Gio.FileInfo | null
+      while ((info = enumerator.next_file(null)) !== null) {
+        if (info.get_file_type() !== Gio.FileType.REGULAR) continue
+        const name = info.get_name()
+        const isAppImage = name.endsWith(".AppImage")
+        // Also surface plain executable files (standalone console binaries,
+        // e.g. "herdr-linux-x86_64") that carry no .AppImage suffix.
+        const isExecutable = info.get_attribute_boolean("access::can-execute")
+        if (!isAppImage && !isExecutable) continue
+
+        // Display name: strip the .AppImage suffix, underscores -> spaces
+        // (e.g. "Atomic.Chat_2.7.3_amd64.AppImage" -> "Atomic.Chat 2.7.3 amd64").
+        const baseName = isAppImage ? name.slice(0, -".AppImage".length) : name
+        const displayName = baseName.replace(/_/g, " ")
+        if (!displayName.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) continue
+
+        const path = `${APPLICATION_IMAGES_DIR}/${name}`
+        items.push({
+          id: isAppImage ? `appimage-${name}` : `exec-${name}`,
+          name: displayName,
+          iconName: "application-x-executable",
+          action: () => {
+            win.visible = false
+            // AppImages go through appimage-run (bubblewrap sandbox with the
+            // required libraries; no executable bit needed). Plain executables
+            // are standalone console binaries (e.g. herdr) — run them inside
+            // the terminal so their TUI has a place to live; the kitty window
+            // closes when the binary exits. setsid -f detaches from the
+            // launcher session.
+            const cmd = isAppImage
+              ? ["setsid", "-f", "appimage-run", path]
+              : ["setsid", "-f", TERMINAL, "-e", path]
+            execAsync(cmd).catch(err => {
+              console.error(`[Launcher] Failed to launch ${name}:`, err)
+            })
+          }
+        })
+      }
+      enumerator.close(null)
+    } catch {
+      return items
+    }
+
+    return items
+  }
 
   function search(text: string) {
     if (text === "") {
@@ -328,6 +403,11 @@ export default function Applauncher() {
             }
           })
         }
+      }
+      // AppImages are not part of the xdg desktop database — scan ~/AppImages
+      // directly so they show up in the same search results.
+      for (const item of appImageItems(text)) {
+        uniqueItems.push(item)
       }
       updateList(uniqueItems)
       setSelectedIndex(0)
@@ -446,7 +526,7 @@ export default function Applauncher() {
         marginBottom={gaps.bottom}
         valign={Gtk.Align.END}
         class="launcher-window-box"
-        css={`font: ${launcherFont};`}
+        css={createComputed(() => `.launcher-window-box { font: ${launcherFont}; }`)}
       >
         {leftFillet}
         <box
@@ -458,16 +538,18 @@ export default function Applauncher() {
             const strategy = strategies[cfg.height_mode] || FullHeightStrategy
             return strategy.getContentHeight(cfg)
           })}
-          css={`
-            border-top-left-radius: ${hyprRounding}px;
-            border-top-right-radius: ${hyprRounding}px;
-            border-bottom-left-radius: 0px;
-            border-bottom-right-radius: 0px;
-          `}
+          css={createComputed(() => `box#launcher-content {
+  background: alpha(@window_bg_color, ${getEffectiveOpacity()});
+  border-top-left-radius: ${hyprRounding}px;
+  border-top-right-radius: ${hyprRounding}px;
+  border-bottom-left-radius: 0px;
+  border-bottom-right-radius: 0px;
+}`)}
         >
-          <entry
-            $={(ref) => (searchentry = ref)}
-            onNotifyText={({ text }) => search(text)}
+          <SearchBar
+            className="launcher-search-bar"
+            onRef={(ref) => (searchentry = ref)}
+            onTextChanged={(text) => search(text)}
             onActivate={() => {
               const currentList = list.peek()
               if (currentList.length > 0) {
@@ -528,7 +610,6 @@ export default function Applauncher() {
               visible={showPageIndicator}
               label={createComputed(() => `Page ${currentPage()} of ${totalPages()}`)}
               halign={Gtk.Align.CENTER}
-              css="font-size: 0.8em; opacity: 0.5; margin-top: 8px;"
             />
           </box>
         </box>

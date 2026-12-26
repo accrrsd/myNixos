@@ -1,0 +1,53 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+// ==========================================
+// MATUGEN COLORS (ACTIVE THEME OVERRIDES)
+// ==========================================
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// Passed through verbatim: GTK resolves @placeholders at runtime and
+// dart-sass cannot apply alpha() to a placeholder string.
+$accent-soft-20: #{"alpha(@accent_color, 0.2)"};
+
+window.emoji-picker-window,
+window#emoji-picker {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.emoji-picker-card {
+  color: $default-fg;
+  padding: 16px;
+  min-width: 480px;
+  min-height: 420px;
+  box-shadow: none;
+}
+
+.emoji-btn {
+  padding: 4px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  min-width: 36px;
+  min-height: 36px;
+
+  &:hover,
+  &:focus {
+    background: $accent-soft-20;
+  }
+}
+
+.emoji-hint {
+  font-size: 0.82em;
+  opacity: 0.65;
+}

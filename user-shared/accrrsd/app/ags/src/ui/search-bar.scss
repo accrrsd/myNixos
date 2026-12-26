@@ -1,0 +1,24 @@
+// Unified matugen-styled SearchBar component styles.
+// Uses GTK @color placeholders resolved at runtime; no CSS opacity on surfaces.
+$ui-fg: #{"@window_fg_color"};
+$ui-bg: #{"@window_bg_color"};
+$ui-surface: #{"@view_bg_color"};
+$ui-outline: #{"@outline_variant"};
+$ui-accent: #{"@accent_color"};
+$ui-accent-soft: #{"alpha(@accent_color, 0.25)"};
+
+entry.ui-search-bar {
+  background: $ui-surface;
+  color: $ui-fg;
+  caret-color: $ui-fg;
+  border: 1px solid $ui-outline;
+  border-radius: 8px;
+  padding: 6px 12px;
+  outline: none;
+  box-shadow: none;
+
+  &:focus {
+    border-color: $ui-accent;
+    box-shadow: 0 0 0 1px $ui-accent-soft;
+  }
+}

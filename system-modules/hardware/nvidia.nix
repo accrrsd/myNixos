@@ -18,6 +18,12 @@
     open = lib.mkDefault false;
     nvidiaSettings = lib.mkDefault true;
     package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.stable;
+
+    # Save/restore the full VRAM contents across suspend/resume. This is the
+    # documented fix for PCs that fail to wake up after sleep (the default
+    # suspend path only saves the bare essentials, which NVIDIA GPUs can fail
+    # to restore). Experimental per NixOS docs.
+    powerManagement.enable = lib.mkDefault true;
   };
 }
 
@@ -27,7 +33,7 @@
     # Enable this if you have graphical corruption issues or application crashes after waking
     # up from sleep. This fixes it by saving the entire VRAM memory to /tmp/ instead
     # of just the bare essentials.
-    # powerManagement.enable = true;
+    # (moved into the hardware.nvidia set above as powerManagement.enable = lib.mkDefault true)
 
     # Fine-grained power management. Turns off GPU when not in use.
     # Experimental and only works on modern Nvidia GPUs (Turing or newer).

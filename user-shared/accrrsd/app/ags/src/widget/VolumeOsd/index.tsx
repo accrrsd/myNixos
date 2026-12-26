@@ -8,6 +8,8 @@ import {
   hyprRounding,
   eraserRadius,
   createCornerWidget,
+  configState,
+  getEffectiveOpacity,
   applyStyle
 } from "../../settingsParser"
 
@@ -42,7 +44,7 @@ export default function VolumeOsd() {
   })
 
   const fillCss = createComputed(
-    () => `min-width: ${Math.min(TRACK_WIDTH, Math.round(volume() * TRACK_WIDTH))}px;`
+    () => `.volume-fill { min-width: ${Math.min(TRACK_WIDTH, Math.round(volume() * TRACK_WIDTH))}px; }`
   )
 
   const [shown, setShown] = createState(false)
@@ -105,7 +107,8 @@ export default function VolumeOsd() {
     0,
     eraserRadius,
     "volume-osd-fillet-left",
-    Gtk.Align.END
+    Gtk.Align.END,
+    () => getEffectiveOpacity()
   )
 
   const rightFillet = createCornerWidget(
@@ -115,7 +118,8 @@ export default function VolumeOsd() {
     0,
     eraserRadius,
     "volume-osd-fillet-right",
-    Gtk.Align.END
+    Gtk.Align.END,
+    () => getEffectiveOpacity()
   )
 
   return (
@@ -145,12 +149,13 @@ export default function VolumeOsd() {
             spacing={12}
             name="volume-osd-content"
             class="volume-osd-card"
-            css={`
-              border-top-left-radius: ${hyprRounding}px;
-              border-top-right-radius: ${hyprRounding}px;
-              border-bottom-left-radius: 0px;
-              border-bottom-right-radius: 0px;
-            `}
+            css={createComputed(() => `.volume-osd-card {
+  background: alpha(@window_bg_color, ${getEffectiveOpacity()});
+  border-top-left-radius: ${hyprRounding}px;
+  border-top-right-radius: ${hyprRounding}px;
+  border-bottom-left-radius: 0px;
+  border-bottom-right-radius: 0px;
+}`)}
           >
             <image
               iconName={iconName}

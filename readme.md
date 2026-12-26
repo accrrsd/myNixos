@@ -11,7 +11,7 @@ Personal NixOS and home-manager configuration managed with flakes, targeting a H
 | [`user-modules/`](user-modules/readme.md) | Reusable user-level Nix modules. |
 | [`user-shared/`](user-shared/readme.md) | Shared user configuration for `accrrsd` (`settings.nix` and `app/`, including AGS and Hyprland). |
 | [`scripts/`](scripts/readme.md) | Quality-of-life scripts (`smart-rebuild.sh`, `home-switch.sh`) and setup scripts. |
-| [`flake-modules/`](flake-modules/readme.md) | Standalone flakes decoupled from the system configuration (currently `llama-cpp/`). |
+| [`flake-modules/`](flake-modules/readme.md) | Standalone flakes decoupled from the system configuration (currently `ai/` with PyTorch and `llama.cpp`). |
 | [`functions/`](functions/readme.md) | Shared Nix helper functions. |
 | [`src/`](src/readme.md) | Static assets such as wallpapers, sounds, and `application.menu`. |
 

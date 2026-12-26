@@ -22,14 +22,16 @@ If a package is lightweight, cached, and expected to stay in sync with the syste
 
 | Directory | Description |
 | --- | --- |
-| [`llama-cpp/`](llama-cpp/readme.md) | `llama.cpp` built with CUDA support for a single GPU architecture, pinned separately from the system config. |
+| [`ai/`](ai/readme.md) | PyTorch for Python 3.12 and `llama.cpp` with CUDA support, pinned separately from the system config. |
 
 ## Basic usage
 
-From anywhere, install a standalone flake's default package into your user profile:
+From anywhere, install a named package from a standalone flake into your user profile:
 
 ```bash
-nix profile install /nixos-config/flake-modules/<name>#default
+nix profile install /nixos-config/flake-modules/ai#torch
+# or
+nix profile install /nixos-config/flake-modules/ai#llama-cpp
 ```
 
 To update its pin and upgrade later:

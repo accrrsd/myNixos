@@ -29,6 +29,7 @@ system-modules/
 │   ├── niri.nix
 │   ├── razer-peripherals.nix
 │   ├── rgb-control.nix
+│   ├── sing-box.nix
 │   ├── steam.nix
 │   ├── zapret-discord-youtube.nix
 │   └── zsh.nix

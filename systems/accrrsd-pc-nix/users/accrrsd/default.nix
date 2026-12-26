@@ -26,9 +26,12 @@
     
     #app configs
     ../../../../user-shared/accrrsd/app/hyprland
+    ../../../../user-shared/accrrsd/app/hyprlock
     ../../../../user-shared/accrrsd/app/niri
     ../../../../user-shared/accrrsd/app/ags
     ../../../../user-shared/accrrsd/app/ohmyposh
+    ../../../../user-shared/accrrsd/app/agy
+    ../../../../user-shared/accrrsd/app/opencode
   ];
 
   # hyprland
@@ -53,6 +56,18 @@
 
   # rofi
   user-modules.rofi.useMatugen = true;
+
+  # GTK/Thunar quick-access bookmarks (left sidebar). Repo-managed. force = true
+  # because Thunar/user edits replace the HM symlink with a regular file, and
+  # HM activation fails when it cannot back that file up (the existing
+  # .hm-backup would be clobbered). Line format: <uri> [optional label].
+  xdg.configFile."gtk-3.0/bookmarks" = {
+    force = true;
+    text = ''
+      file:///home/accrrsd/Downloads
+      file:///home/accrrsd/AppImages
+    '';
+  };
 
   home.stateVersion = "25.11";
 
@@ -85,7 +100,10 @@
     # ai stuff
       sillytavern
       lmstudio
-      # llama-cpp moved to flake-modules/llama-cpp (install: nix profile install)
+      # llama-cpp moved to flake-modules/ai (install: nix profile install .../flake-modules/ai#llama-cpp)
+      # opencode config, bagy/dagy subagent wrappers, and the
+      # bagy-delegation skill are repo-managed via
+      # user-shared/accrrsd/app/opencode (HM-linked into ~/.config/opencode).
       opencode
 
     # no category

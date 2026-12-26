@@ -1,0 +1,95 @@
+// ==========================================
+// DEFAULT GTK COLORS (FALLBACKS)
+// ==========================================
+$default-fg: #{"@window_fg_color"};
+$default-bg: #{"@window_bg_color"};
+
+// ==========================================
+// MATUGEN COLORS (ACTIVE THEME OVERRIDES)
+// ==========================================
+$matugen-accent: #{"@accent_color"};
+$matugen-outline: #{"@outline_variant"};
+
+// dart-sass cannot apply alpha() to a placeholder string, so the
+// GTK-level alpha() calls are passed through to the output verbatim.
+$bg-soft-70: #{"alpha(@window_bg_color, 0.7)"};
+$accent-soft-25: #{"alpha(@accent_color, 0.25)"};
+$accent-soft-40: #{"alpha(@accent_color, 0.4)"};
+
+window.misc-panel-window,
+window#misc-panel {
+  background-color: transparent;
+  background-image: none;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: $default-fg;
+}
+
+.misc-panel-card {
+  color: $default-fg;
+  padding: 16px;
+  min-width: 340px;
+  box-shadow: none;
+}
+
+.misc-section-title {
+  font-weight: bold;
+  font-size: 0.95em;
+  color: $matugen-accent;
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
+
+.misc-hint {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.misc-temp-value {
+  font-weight: bold;
+  min-width: 58px;
+}
+
+.misc-action-btn {
+  background: $bg-soft-70;
+  background-image: none;
+  border: 1px solid $matugen-outline;
+  border-radius: 8px;
+  color: $default-fg;
+  padding: 6px 12px;
+  font-weight: bold;
+  box-shadow: none;
+
+  &:hover {
+    background: $accent-soft-25;
+    border-color: $matugen-accent;
+  }
+
+  &:active {
+    background: $accent-soft-40;
+  }
+}
+
+// ==========================================
+// MATUGEN OVERRIDES FOR INTERACTIVE WIDGETS
+// ==========================================
+// adw-gtk3 colors switch/scale/check via var(--accent-bg-color), which its
+// libadwaita-tweaks.css pins to a blue (@blue_3). Redefining the custom
+// property at window scope forces every themed accent inside the panel to
+// matugen: this provider is applied at USER priority AFTER
+// ~/.config/gtk-4.0/gtk.css, so it wins the tie. The explicit rules below
+// are a belt-and-braces fallback in case the variable does not cascade.
+window.misc-panel-window {
+  --accent-bg-color: #{"@accent_color"};
+  --accent-fg-color: #{"@accent_fg_color"};
+
+  switch:checked {
+    background-color: $matugen-accent;
+    color: #{"@accent_fg_color"};
+  }
+
+  scale > trough > highlight {
+    background-color: $matugen-accent;
+  }
+}

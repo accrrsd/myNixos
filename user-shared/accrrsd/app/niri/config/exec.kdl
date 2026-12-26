@@ -14,6 +14,6 @@ spawn-at-startup "awww-daemon"
 spawn-at-startup "sh" "-c" "wl-gammarelay-rs & sleep 2; busctl --user -- set-property rs.wl-gammarelay / rs.wl.gammarelay Temperature q 3850"
 
 // clipboard
-spawn-at-startup "wl-clip-persist" "--clipboard" "regular" "--display" "wayland-1"
+spawn-at-startup "wl-clip-persist" "--clipboard" "regular"
 spawn-at-startup "sh" "-c" "wl-paste --type text --watch cliphist store"
 spawn-at-startup "sh" "-c" "wl-paste --type image --watch cliphist store"

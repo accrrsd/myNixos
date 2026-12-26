@@ -166,8 +166,34 @@
       },
       "required": ["auto_hide_timeout", "above_windows"],
       "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.92,
+          "description": "Opacity applied to widget content containers (0.1 to 1.0, independent of matugen colors)"
+        },
+        "border_opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.8,
+          "description": "Opacity applied to the screen border sides and corners (0.1 to 1.0, independent of matugen colors)"
+        },
+        "follow_system": {
+          "type": "boolean",
+          "default": true,
+          "description": "Follow Hyprland decoration:active_opacity for widget surface opacity when enabled"
+        }
+      },
+      "required": ["opacity", "border_opacity", "follow_system"],
+      "additionalProperties": false
     }
   },
-  "required": ["app_launcher", "notifications", "time_osd"],
+  "required": ["app_launcher", "notifications", "time_osd", "appearance"],
   "additionalProperties": false
 }

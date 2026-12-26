@@ -18,12 +18,16 @@ output_path = "~/.config/waybar/colors.css"
 [templates.gtk3]
 input_path = "~/.config/matugen/templates/gtk.css.in"
 output_path = "~/.cache/matugen/colors-gtk3.css"
-post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\" && { pgrep -x gjs > /dev/null && (ags quit && nohup ags run &) || true; }"
+# the portal restart makes file-chooser dialogs reload the fresh matugen CSS
+# (portal-gtk loads it once at process start and would keep stale colors)
+post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\"; systemctl --user restart xdg-desktop-portal-gtk.service 2>/dev/null || true"
 
 [templates.gtk4]
 input_path = "~/.config/matugen/templates/gtk.css.in"
 output_path = "~/.cache/matugen/colors-gtk4.css"
-post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\" && { pgrep -x gjs > /dev/null && (ags quit && nohup ags run &) || true; }"
+# the portal restart makes file-chooser dialogs reload the fresh matugen CSS
+# (portal-gtk loads it once at process start and would keep stale colors)
+post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\"; systemctl --user restart xdg-desktop-portal-gtk.service 2>/dev/null || true"
 
 [templates.color-scheme]
 input_path = "~/.config/matugen/templates/matugen.colors.in"
@@ -74,3 +78,34 @@ post_hook = "[ -n \"$NIRI_SOCKET\" ] && niri msg action load-config-file || true
 input_path = "~/.config/matugen/templates/openrgb.in"
 output_path = "~/.cache/matugen/openrgb"
 post_hook = "bash ~/.config/matugen/post-hook-scripts/openrgb.sh"
+
+[templates.papirus-folders]
+input_path = "~/.config/matugen/templates/papirus-color"
+output_path = "~/.cache/matugen/papirus-color"
+colors_to_compare = [
+  { name = "black", color = "#4f4f4f" },
+  { name = "blue", color = "#5294e2" },
+  { name = "bluegrey", color = "#607d8b" },
+  { name = "breeze", color = "#57b8ec" },
+  { name = "brown", color = "#ae8e6c" },
+  { name = "carmine", color = "#a30002" },
+  { name = "cyan", color = "#00bcd4" },
+  { name = "darkcyan", color = "#45abb7" },
+  { name = "deeporange", color = "#eb6637" },
+  { name = "green", color = "#87b158" },
+  { name = "grey", color = "#8e8e8e" },
+  { name = "indigo", color = "#5c6bc0" },
+  { name = "magenta", color = "#ca71df" },
+  { name = "nordic", color = "#81a1c1" },
+  { name = "orange", color = "#ee923a" },
+  { name = "palebrown", color = "#d1bfae" },
+  { name = "paleorange", color = "#eeca8f" },
+  { name = "pink", color = "#f06292" },
+  { name = "red", color = "#e25252" },
+  { name = "teal", color = "#16a085" },
+  { name = "violet", color = "#7e57c2" },
+  { name = "white", color = "#e4e4e4" },
+  { name = "yellow", color = "#f9bd30" },
+]
+compare_to = "{{colors.primary.default.hex}}"
+post_hook = "papirus-folders -t Papirus-Dark -C {{closest_color}}"

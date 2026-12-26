@@ -1,8 +1,9 @@
-{ pkgs, config, ... }:
+{ pkgs, config, lib, ... }:
 
 {
   home.packages = with pkgs; [
     adw-gtk3 # GTK3 theme
+    papirus-folders # recolor Papirus-Dark folders (driven by matugen post_hook)
 
     # libsForQt5.qt5ct # qt5ct
     # kdePackages.qt6ct # qt6ct
@@ -92,4 +93,46 @@
     [Module-gtkconfig]
     autoload=false
   '';
+
+  # User-writable Papirus copy for papirus-folders (run from matugen's
+  # post_hook): it rewrites folder.svg symlinks inside the theme dir, which
+  # needs a writable copy — ~/.local/share/icons shadows the read-only nix
+  # store one. Papirus-Dark is a thin overlay whose symlinks (35 of them)
+  # point into the sibling Papirus theme, so both must be copied together.
+  # Store dirs are mode 555, hence the chmod steps: a read-only copy blocks
+  # both rm -rf (previous copies) and papirus-folders' symlink rewrites.
+  # Re-copied only when the store theme path changes (marker file).
+  # NOTE (2026-12-24): disabled at the user's request for a reboot test. The
+  # live icons in ~/.local/share/icons were already copied by a previous
+  # activation, so nothing changes until a future rebuild alters the papirus
+  # store path — at which point papirus-folders may fail to rewrite folder
+  # symlinks. Uncomment the block below to re-enable.
+  #   home.activation.papirusDarkUserCopy = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  #     papirus_icons_src="${pkgs.papirus-icon-theme}/share/icons"
+  #     papirus_dst="$HOME/.local/share/icons"
+  #     papirus_marker="$papirus_dst/.papirus-dark-src"
+  #     if [ ! -f "$papirus_marker" ] || [ "$(cat "$papirus_marker")" != "$papirus_icons_src/Papirus-Dark" ]; then
+  #       run mkdir -p "$papirus_dst"
+  #       # Make any previous copy writable first: unlinking inside a 555 dir
+  #       # fails even for the owner, so rm -rf would abort the activation.
+  #       for d in "$papirus_dst/Papirus" "$papirus_dst/Papirus-Dark"; do
+  #         if [ -d "$d" ]; then
+  #           run chmod -R u+w "$d"
+  #         fi
+  #       done
+  #       # Only the two theme dirs are removed — never the whole icons dir,
+  #       # which also holds hicolor/, distrobox/ and cursor-theme symlinks.
+  #       run rm -rf "$papirus_dst/Papirus" "$papirus_dst/Papirus-Dark"
+  #       run cp -a "$papirus_icons_src/Papirus" "$papirus_dst/Papirus"
+  #       run cp -a "$papirus_icons_src/Papirus-Dark" "$papirus_dst/Papirus-Dark"
+  #       # papirus-folders rewrites <size>/places/folder*.svg symlinks; that
+  #       # needs write permission on those dirs (cp -a keeps the store's 555).
+  #       run chmod -R u+w "$papirus_dst/Papirus" "$papirus_dst/Papirus-Dark"
+  #       # Drop the prebuilt icon caches: they go stale after symlink rewrites
+  #       # and gtk-update-icon-cache may be absent; GTK then reads index.theme
+  #       # and directory listings directly.
+  #       run rm -f "$papirus_dst/Papirus/icon-theme.cache" "$papirus_dst/Papirus-Dark/icon-theme.cache"
+  #       echo "$papirus_icons_src/Papirus-Dark" > "$papirus_marker"
+  #     fi
+  #   '';
 }

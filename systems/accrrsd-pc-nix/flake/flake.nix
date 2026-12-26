@@ -12,7 +12,9 @@
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
     nixcord.url = "github:4evy/nixcord";
     astal.url = "github:aylur/astal";
+    astal.inputs.nixpkgs.follows = "nixpkgs";
     ags.url = "github:aylur/ags";
+    ags.inputs.nixpkgs.follows = "nixpkgs";
     zapret-discord-youtube.url = "github:kartavkun/zapret-discord-youtube";
   };
 

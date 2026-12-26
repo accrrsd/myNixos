@@ -1,4 +1,4 @@
-import { createState } from "ags"
+import { createState, createEffect } from "ags"
 import { readFile, monitorFile } from "ags/file"
 import { exec } from "ags/process"
 import { Gdk, Gtk } from "ags/gtk4"
@@ -67,10 +67,17 @@ export interface TimeOsdConfig {
   above_windows: boolean
 }
 
+export interface AppearanceConfig {
+  opacity: number
+  border_opacity: number
+  follow_system: boolean
+}
+
 export interface AppConfig {
   app_launcher: LauncherConfig
   notifications: NotificationsConfig
   time_osd: TimeOsdConfig
+  appearance: AppearanceConfig
 }
 
 const configPath = `${GLib.get_home_dir()}/.config/ags-settings.json`
@@ -87,10 +94,22 @@ export const DEFAULT_CONFIG: AppConfig = {
       transition_duration: null
     },
     commands: {
-      c: {
+      calc: {
         type: "calc",
         name: "Calculator",
         icon: "accessories-calculator"
+      },
+      c: {
+        type: "launch",
+        exec: "ags request clipboard",
+        name: "Clipboard",
+        icon: "edit-paste"
+      },
+      e: {
+        type: "launch",
+        exec: "ags request emoji",
+        name: "Emoji",
+        icon: "face-smile"
       },
       ym: {
         type: "launch",
@@ -103,6 +122,30 @@ export const DEFAULT_CONFIG: AppConfig = {
         exec: "select-wallpaper",
         name: "Wallpaper Selector",
         icon: "background"
+      },
+      misc: {
+        type: "launch",
+        exec: "ags request misc",
+        name: "Display & Sound",
+        icon: "preferences-desktop-display"
+      },
+      tray: {
+        type: "launch",
+        exec: "ags request tray",
+        name: "Tray",
+        icon: "preferences-system"
+      },
+      m: {
+        type: "launch",
+        exec: "ags request music {urlargs}",
+        name: "Music Player",
+        icon: "applications-multimedia"
+      },
+      n: {
+        type: "launch",
+        exec: "ags request notes {urlargs}",
+        name: "Notes",
+        icon: "document-edit"
       }
     }
   },
@@ -123,6 +166,11 @@ export const DEFAULT_CONFIG: AppConfig = {
   time_osd: {
     auto_hide_timeout: 0,
     above_windows: false
+  },
+  appearance: {
+    opacity: 0.92,
+    border_opacity: 0.8,
+    follow_system: true
   }
 }
 
@@ -190,6 +238,19 @@ function loadConfig(): AppConfig {
           : DEFAULT_CONFIG.time_osd.above_windows
       }
 
+      const parsedAppearance = parsed.appearance || {}
+      const appearance: AppearanceConfig = {
+        opacity: typeof parsedAppearance.opacity === "number"
+          ? Math.max(0.1, Math.min(1.0, parsedAppearance.opacity))
+          : DEFAULT_CONFIG.appearance.opacity,
+        border_opacity: typeof parsedAppearance.border_opacity === "number"
+          ? Math.max(0.1, Math.min(1.0, parsedAppearance.border_opacity))
+          : DEFAULT_CONFIG.appearance.border_opacity,
+        follow_system: typeof parsedAppearance.follow_system === "boolean"
+          ? parsedAppearance.follow_system
+          : DEFAULT_CONFIG.appearance.follow_system
+      }
+
       return {
         app_launcher: {
           gaps_proportion: typeof parsedLauncher.gaps_proportion === "number" ? parsedLauncher.gaps_proportion : DEFAULT_CONFIG.app_launcher.gaps_proportion,
@@ -197,10 +258,14 @@ function loadConfig(): AppConfig {
           "launcher.icon_size_multiplayer": typeof parsedLauncher["launcher.icon_size_multiplayer"] === "number" ? parsedLauncher["launcher.icon_size_multiplayer"] : DEFAULT_CONFIG.app_launcher["launcher.icon_size_multiplayer"],
           height_mode: typeof parsedLauncher.height_mode === "string" && (parsedLauncher.height_mode === "fancy" || parsedLauncher.height_mode === "full") ? parsedLauncher.height_mode : DEFAULT_CONFIG.app_launcher.height_mode,
           fancy_settings,
-          commands: parsedLauncher.commands && typeof parsedLauncher.commands === "object" ? parsedLauncher.commands : DEFAULT_CONFIG.app_launcher.commands
+          commands: {
+            ...DEFAULT_CONFIG.app_launcher.commands,
+            ...(parsedLauncher.commands && typeof parsedLauncher.commands === "object" ? parsedLauncher.commands : {})
+          }
         },
         notifications,
-        time_osd: timeOsd
+        time_osd: timeOsd,
+        appearance
       }
     }
   } catch (e) {
@@ -247,6 +312,30 @@ export function getHyprOption(option: string, defaultValue: number): number {
   } catch (e) {
     return defaultValue
   }
+}
+
+export function getHyprFloatOption(option: string, defaultValue: number): number {
+  try {
+    const output = exec(`hyprctl getoption ${option} -j`)
+    const configVal = JSON.parse(output)
+    return typeof configVal.float === "number" ? configVal.float : defaultValue
+  } catch (e) {
+    return defaultValue
+  }
+}
+
+export const hyprActiveOpacity = getHyprFloatOption("decoration:active_opacity", DEFAULT_CONFIG.appearance.opacity)
+
+/** Effective surface opacity, following Hyprland `decoration:active_opacity` when `appearance.follow_system` is enabled. */
+export function getEffectiveOpacity(): number {
+  const appearance = configState().appearance
+  return appearance.follow_system ? hyprActiveOpacity : appearance.opacity
+}
+
+/** Effective screen border opacity, following Hyprland `decoration:active_opacity` when `appearance.follow_system` is enabled. */
+export function getEffectiveBorderOpacity(): number {
+  const appearance = configState().appearance
+  return appearance.follow_system ? hyprActiveOpacity : appearance.border_opacity
 }
 
 export function getHyprGapsOut(): GapsOut {
@@ -325,7 +414,8 @@ export function createCornerWidget(
   cy: number,
   radius: number,
   className: string,
-  valign?: Gtk.Align
+  valign?: Gtk.Align,
+  alpha: number | (() => number) = 1
 ): Gtk.DrawingArea {
   const da = new Gtk.DrawingArea()
   da.set_content_width(width)
@@ -335,11 +425,19 @@ export function createCornerWidget(
     da.valign = valign
   }
 
+  // Redraw when the appearance config changes so a border-opacity-bound
+  // corner follows live edits to ags-settings.json (no ags restart needed)
+  createEffect(() => {
+    configState()
+    da.queue_draw()
+  })
+
   da.set_draw_func((_self, cr, w, h) => {
     const context = _self.get_style_context()
     const gdkColor = context.get_color()
+    const effectiveAlpha = typeof alpha === "function" ? alpha() : alpha
 
-    cr.setSourceRGBA(gdkColor.red, gdkColor.green, gdkColor.blue, gdkColor.alpha)
+    cr.setSourceRGBA(gdkColor.red, gdkColor.green, gdkColor.blue, gdkColor.alpha * effectiveAlpha)
     cr.rectangle(0, 0, w, h)
     cr.fill()
 
@@ -368,15 +466,5 @@ export function createCornerWidget(
 }
 
 export function applyStyle(styleCss: string) {
-  let colorsCss = ""
-  const path = `${GLib.get_home_dir()}/.cache/matugen/colors-gtk4.css`
-  try {
-    const file = Gio.File.new_for_path(path)
-    if (file.query_exists(null)) {
-      colorsCss = readFile(file)
-    }
-  } catch (e) {
-    console.error("[settingsParser] Error reading colors.css:", e)
-  }
-  app.apply_css(colorsCss + "\n" + styleCss)
+  app.apply_css(styleCss)
 }

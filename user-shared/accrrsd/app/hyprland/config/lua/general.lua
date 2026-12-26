@@ -16,10 +16,9 @@ hl.config({
   },
   input = {
     kb_layout = "us,ru",
-    -- grp:alt_shift_toggle: native Alt+Shift layout switch (works regardless
-    -- of which modifier is pressed first — the 0.56+ keybind engine's
-    -- release-binds do not, see hyprland#13232)
-    kb_options = "fkeys:basic_13-24,grp:alt_shift_toggle",
+    -- grp:alt_shift_toggle removed: xkb intercepts all Alt+Shift combos at
+    -- the input level. Layout switch moved to Alt+Tab press-bind in binds.lua.
+    kb_options = "fkeys:basic_13-24",
     follow_mouse = 2,
     force_no_accel = 1
   },
