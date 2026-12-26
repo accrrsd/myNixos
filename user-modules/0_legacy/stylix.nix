@@ -7,7 +7,7 @@
 let
   themeData = builtins.fromJSON (builtins.readFile themePath);
 
-  getPkgFromStr = import ../functions/getPkgFromStr.nix { inherit lib pkgs; };
+  getPkgFromStr = import ../../functions/getPkgFromStr.nix { inherit lib pkgs; };
 
   polarity = lib.attrByPath [ "polarity" ] null themeData;
   cursorCfg = lib.attrByPath [ "cursor" polarity ] { } themeData;

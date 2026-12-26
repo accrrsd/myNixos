@@ -145,7 +145,13 @@ app.start({
         return res("ok")
       case "notes": {
         const panel = ensureNotesPanel()
-        const text = decodeURIComponent(request.slice(1).join(" "))
+        const rawText = request.slice(1).join(" ")
+        let text = rawText
+        try {
+          text = decodeURIComponent(rawText)
+        } catch {
+          // Keep raw text when input contains an unescaped '%' sequence.
+        }
         if (text) {
           ;(panel as any).addTask?.(text)
           panel.visible = true

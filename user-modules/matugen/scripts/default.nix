@@ -1,7 +1,15 @@
 { pkgs, ... }:
 
 let
-  selectWallpaperScript = pkgs.writeShellScriptBin "select-wallpaper" (builtins.readFile ./select-wallpaper.sh);
+  defaultWallpaperDir = ../../../src/predefined-wallpaper;
+
+  selectWallpaperScript = pkgs.replaceVarsWith {
+    name = "select-wallpaper";
+    src = ./select-wallpaper.sh;
+    replacements = { inherit defaultWallpaperDir; };
+    dir = "bin";
+    isExecutable = true;
+  };
   
   selectWallpaper = pkgs.symlinkJoin {
     name = "select-wallpaper-with-completion";
@@ -62,9 +70,8 @@ let
     '';
   };
 
-  startupMatugenUi = pkgs.writeShellScriptBin "startup-matugen-ui" (builtins.readFile ./startup-matugen-ui.sh);
   clipboardPicker = pkgs.writeShellScriptBin "clipboard-picker" (builtins.readFile ./clipboard-picker.sh);
-  emojiList = pkgs.writeText "emoji-list.txt" (builtins.readFile ./emoji-list.txt);
+  emojiList = pkgs.writeText "emoji-list.txt" (builtins.readFile ../../../src/emoji-list.txt);
   # bake the emoji list store path into the script (@emojiList@) so the
   # rofi fallback finds it regardless of how the script is invoked
   emojiPicker = pkgs.replaceVarsWith {
@@ -75,4 +82,4 @@ let
     isExecutable = true;
   };
 in
-[ selectWallpaper startupMatugenUi clipboardPicker emojiPicker ]
+[ selectWallpaper clipboardPicker emojiPicker ]

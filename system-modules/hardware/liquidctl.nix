@@ -20,7 +20,6 @@ in
     systemd.services.liquidctl = {
       description = "Initialize liquidctl and set pump speed to ${toString cfg.pumpSpeed}%";
       wantedBy = [ "multi-user.target" ];
-      after = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = [

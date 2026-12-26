@@ -67,7 +67,7 @@ const FullHeightStrategy: HeightModeStrategy = {
   },
 
   getContentHeight(cfg) {
-    const iconSize = computeIconSize(cfg["launcher.font"], cfg["launcher.icon_size_multiplayer"])
+    const iconSize = computeIconSize(cfg["launcher.font"], cfg["launcher.icon_size_multiplier"])
     return 8 * (iconSize + 16) + 94
   }
 }
@@ -501,7 +501,7 @@ export default function Applauncher() {
       keymode={Astal.Keymode.EXCLUSIVE}
       heightRequest={createComputed(() => {
         const cfg = configState().app_launcher
-        const iconSize = computeIconSize(cfg["launcher.font"], cfg["launcher.icon_size_multiplayer"])
+        const iconSize = computeIconSize(cfg["launcher.font"], cfg["launcher.icon_size_multiplier"])
         const gapsOut = computeGaps(cfg.gaps_proportion)
         return 8 * (iconSize + 16) + 100 + gapsOut.bottom
       })}

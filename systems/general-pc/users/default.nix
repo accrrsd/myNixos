@@ -1,4 +1,4 @@
-{ inputs, outputs, ... }: {
+{ inputs, ... }: {
 
   users.users.test = {
     isNormalUser = true;
@@ -9,7 +9,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = { inherit inputs outputs ; };
+    extraSpecialArgs = { inherit inputs; };
     # import user as system-home manager, e.g sudo nixos-rebuild --flake
     users = {
       test = import ./test;

@@ -12,9 +12,9 @@
       ignoreSpace = true;
     };
     # allows use xdg.configFile to autocomplete zsh scripts
-    initContent = ''  
-      mkdir -p $HOME/.config/zsh/completions
-      fpath=($HOME/.config/zsh/completions $fpath)
+    initContent = ''
+      mkdir -p "${config.xdg.configHome}/zsh/completions"
+      fpath=("${config.xdg.configHome}/zsh/completions" $fpath)
     '';
   };
 }

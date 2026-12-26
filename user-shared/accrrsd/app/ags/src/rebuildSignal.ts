@@ -38,11 +38,19 @@ function handleSignal(): void {
     restarting = true
     console.log("[rebuildSignal] Rebuild succeeded, restarting AGS...")
 
-    // setsid bash -c fully detaches the restart so it survives after AGS quits;
-    // ags quit stops the current instance; the pgrep -x gjs loop waits up to ~10s
-    // for the old AGS gjs process to exit (the restart's own bash process has comm
-    // "bash", so it won't match -x gjs); then ags run starts a fresh instance.
-    subprocess(["setsid", "bash", "-c", "ags quit; i=0; while pgrep -x gjs >/dev/null 2>&1 && [ $i -lt 40 ]; do sleep 0.25; i=$((i+1)); done; ags run"])
+    // setsid bash -c fully detaches the restart so it survives after AGS quits.
+    // Wait on this exact AGS PID (from /proc/self/stat) rather than `pgrep -x gjs`
+    // so unrelated gjs processes cannot delay or hijack the restart.
+    let selfPid = 0
+    try {
+      selfPid = parseInt(readFile("/proc/self/stat").split(" ")[0], 10) || 0
+    } catch {
+      selfPid = 0
+    }
+    const waitCmd = selfPid > 0
+      ? `ags quit; i=0; while kill -0 ${selfPid} 2>/dev/null && [ $i -lt 40 ]; do sleep 0.25; i=$((i+1)); done; ags run`
+      : `ags quit; sleep 1; ags run`
+    subprocess(["setsid", "bash", "-c", waitCmd])
   } catch (e) {
     console.error("[rebuildSignal] Error handling signal file:", e)
   }

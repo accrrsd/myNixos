@@ -1,45 +1,140 @@
-{ pkgs, ... }: 
+{ config, pkgs, lib, ... }:
+let
+  cfg = config.system-modules.rgbControl;
+
+  restoreUserHome = config.users.users.${cfg.restoreUser}.home or "/home/${cfg.restoreUser}";
+  restoreUserUid = toString (config.users.users.${cfg.restoreUser}.uid or 1000);
+
+  # Re-applies the RGB settings every time the openrgb daemon (re)starts.
+  # Runs as the desktop user because the matugen palette (~/.cache/matugen) and
+  # the OpenRGB profiles (~/.config/OpenRGB) live in the user's home; the
+  # `openrgb` CLI auto-connects to the root SDK server on 127.0.0.1:6742.
+  restoreScript = pkgs.writeShellScript "openrgb-restore" ''
+    export HOME="${restoreUserHome}"
+    export PATH="/etc/profiles/per-user/${cfg.restoreUser}/bin:/run/current-system/sw/bin:$PATH"
+    # XDG_RUNTIME_DIR only exists once the user session/lingering is up; the SDK
+    # server is reached over TCP anyway, so this is best-effort.
+    if [ -d "/run/user/${restoreUserUid}" ]; then
+      export XDG_RUNTIME_DIR="/run/user/${restoreUserUid}"
+    fi
+
+    # Wait for the SDK server to come up (device detection takes a moment), up to
+    # ~15s, so we never fire colour commands at a not-yet-listening server.
+    i=0
+    while [ "$i" -lt 30 ]; do
+      if openrgb --list-devices >/dev/null 2>&1; then break; fi
+      sleep 0.5
+      i=$((i + 1))
+    done
+
+    case "${cfg.restoreMode}" in
+      matugen)
+        # Re-run matugen's own post-hook — the single source of truth that maps
+        # the current wallpaper palette onto the devices.
+        if [ -f "$HOME/.config/matugen/post-hook-scripts/openrgb.sh" ]; then
+          bash "$HOME/.config/matugen/post-hook-scripts/openrgb.sh"
+        fi
+        ;;
+      profile)
+        openrgb --profile "${cfg.restoreProfile}"
+        ;;
+      none)
+        ;;
+    esac
+  '';
+in
 {
-  services.udev.packages = [ 
-    pkgs.openrgb-with-all-plugins 
-    (pkgs.writeTextFile {
-      name = "99-zz-lianli-razer-override";
-      destination = "/etc/udev/rules.d/99-zz-lianli-razer-override.rules";
-      text = ''
-        # Prevent openrazer's razer_mount from hijacking the Lian Li case
-        SUBSYSTEM=="hid", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0f13", RUN="/bin/sh -c 'true'"
+  options.system-modules.rgbControl = {
+    restoreMode = lib.mkOption {
+      type = lib.types.enum [ "matugen" "profile" "none" ];
+      default = "matugen";
+      description = ''
+        What to re-apply to the RGB devices every time openrgb (re)starts —
+        on boot, after resume from suspend, and after a crash-restart.
+          - matugen: re-run matugen's openrgb post-hook (current wallpaper palette).
+          - profile: load an OpenRGB profile by name (see restoreProfile).
+          - none:    do nothing.
       '';
-    })
-  ];
+    };
 
-  # 1. Force the kernel to use standard hid-generic and avoid special driver initialization
-  boot.kernelParams = [ "usbhid.quirks=0x1532:0x0f13:0x00400000" ];
-  
-  boot.kernelModules = [ "i2c-dev" ];
-  hardware.i2c.enable = true;
-  
-  services.hardware.openrgb = { 
-    enable = true; 
-    package = pkgs.openrgb-with-all-plugins;
+    restoreProfile = lib.mkOption {
+      type = lib.types.str;
+      default = "1";
+      description = "OpenRGB profile name loaded when restoreMode = \"profile\".";
+    };
+
+    restoreUser = lib.mkOption {
+      type = lib.types.str;
+      default = "accrrsd";
+      description = ''
+        Desktop user whose matugen palette and OpenRGB config the restore uses.
+        The restore service runs as this user; the openrgb SDK server itself runs
+        as root and the CLI connects to it over localhost.
+      '';
+    };
   };
 
-  # After S3/S4 resume, OpenRGB's USB device handles can go stale: the service
-  # stays "active" but the RGB controller is dead. Restart it on resume so the
-  # devices are re-enumerated. system-sleep hooks are called as "$1 pre|post".
-  environment.etc."systemd/system-sleep/50-openrgb-resume" = {
-    text = ''
-      #!/bin/sh
-      case "$1" in
-        post)
-          /run/current-system/sw/bin/systemctl restart --no-block openrgb.service 2>/dev/null || true
-          ;;
-      esac
-    '';
-    mode = "0755";
-  };
+  config = {
+    services.udev.packages = [
+      pkgs.openrgb-with-all-plugins
+      (pkgs.writeTextFile {
+        name = "99-zz-lianli-razer-override";
+        destination = "/etc/udev/rules.d/99-zz-lianli-razer-override.rules";
+        text = ''
+          # Prevent openrazer's razer_mount from hijacking the Lian Li case
+          SUBSYSTEM=="hid", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0f13", RUN="/bin/sh -c 'true'"
+        '';
+      })
+    ];
 
-  # The openrgb module already sets Restart=always, but systemd's default start
-  # rate limit (5 starts / 10s) can still leave the unit in "failed" state after
-  # a crash loop. Disabling the limit guarantees it keeps auto-restarting.
-  systemd.services.openrgb.unitConfig.StartLimitIntervalSec = 0;
+    # 1. Force the kernel to use standard hid-generic and avoid special driver initialization
+    boot.kernelParams = [ "usbhid.quirks=0x1532:0x0f13:0x00400000" ];
+
+    boot.kernelModules = [ "i2c-dev" ];
+    hardware.i2c.enable = true;
+
+    services.hardware.openrgb = {
+      enable = true;
+      package = pkgs.openrgb-with-all-plugins;
+    };
+
+    # After S3/S4 resume, OpenRGB's USB device handles can go stale: the service
+    # stays "active" but the RGB controller is dead. Restart it on resume so the
+    # devices are re-enumerated. That restart re-triggers openrgb-restore (via the
+    # ExecStartPost below), which re-applies the RGB settings.
+    environment.etc."systemd/system-sleep/50-openrgb-resume" = {
+      text = ''
+        #!/bin/sh
+        case "$1" in
+          post)
+            /run/current-system/sw/bin/systemctl restart --no-block openrgb.service 2>/dev/null || true
+            ;;
+        esac
+      '';
+      mode = "0755";
+    };
+
+    # ExecStartPost re-applies the RGB settings on EVERY start of the daemon
+    # (boot, resume-restart, crash-restart) — see openrgb-restore below. The
+    # openrgb module's own restart policy (Restart=always, unlimited start
+    # limit) is intentionally left untouched: this only adds the restore hook,
+    # so there is no option conflict and hardware keeps retrying freely.
+    systemd.services.openrgb.serviceConfig.ExecStartPost = [
+      "${pkgs.systemd}/bin/systemctl start --no-block openrgb-restore.service"
+    ];
+
+    # Oneshot that re-applies the RGB settings (matugen palette or an OpenRGB
+    # profile). Triggered by openrgb.service's ExecStartPost, so it is NOT part
+    # of wantedBy — it runs exactly once per daemon start. Executed as the desktop
+    # user because the palette/profiles live in that user's home.
+    systemd.services.openrgb-restore = {
+      description = "Re-apply RGB (matugen palette / OpenRGB profile) after openrgb starts";
+      after = [ "openrgb.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = cfg.restoreUser;
+        ExecStart = "${restoreScript}";
+      };
+    };
+  };
 }

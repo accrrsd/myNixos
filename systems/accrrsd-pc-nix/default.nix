@@ -30,7 +30,7 @@
     ../../system-modules/app/niri.nix
     # SDDM lavender greeter theme — dormant on the main config (SDDM disabled),
     # re-enabled by the kde-fallback specialisation as the Plasma display manager
-    ../../user-shared/legacy/sddm/sddm.nix
+    ../../system-modules/app/sddm/sddm.nix
   ];
 
   # pump speed controller
@@ -42,7 +42,7 @@
 
   # SDDM is the display manager ONLY for the kde-fallback specialisation (below).
   # The main config disables it and uses greetd + tuigreet instead. The lavender
-  # theme module (user-shared/legacy/sddm/, imported above) stays dormant here.
+  # theme module (system-modules/app/sddm/, imported above) stays dormant here.
   services.displayManager.sddm.enable = false;
   system-modules.sddm.enable = false;
 
@@ -199,8 +199,9 @@
     glib # provides bin/gio — Electron apps (Obsidian) spawn it for system trash; glib is otherwise only a transitive dep
   ];
 
-  # disable firewall for debug and coding stuff
-  networking.firewall.enable = false;
+  # Enable firewall; open specific ports via networking.firewall.allowedTCPPorts
+  # / allowedUDPPorts when needed for local dev services.
+  networking.firewall.enable = true;
 
   # use flake flatpak for declarative system-wide packages
   services.flatpak.enable = true;

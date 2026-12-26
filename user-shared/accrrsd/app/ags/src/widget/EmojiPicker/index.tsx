@@ -15,7 +15,7 @@ interface EmojiItem {
 }
 
 const MAX_RENDERED = 500
-const EMOJI_FILE = `${GLib.get_home_dir()}/.config/ags/data/emoji-list.txt`
+const EMOJI_FILE = `${GLib.get_user_data_dir()}/ags-data/emoji-list.txt`
 
 function loadEmojis(): EmojiItem[] {
   try {

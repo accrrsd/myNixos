@@ -9,7 +9,7 @@ hl.bind(mod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + V", hl.dsp.exec_cmd("clipboard-picker"))
 -- emoji picker
 hl.bind(mod .. " + PERIOD", hl.dsp.exec_cmd("emoji-picker"))
-hl.bind(mod .. " + S", hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + S", hl.dsp.layout("swapsplit"))
 
 -- ScreenShots
 hl.bind("PRINT", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))

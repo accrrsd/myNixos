@@ -133,17 +133,22 @@ if ! getent group "$GROUP" >/dev/null 2>&1; then
     groupadd "$GROUP"
 fi
 
-# Set group ownership on config directory
+# Set group ownership on config directory (skip .git internals so object files
+# keep read-only 444 modes and git hooks retain executable bits).
 chown -R root:"$GROUP" "$CONFIG_DIR"
 
 # Directories: rwxrwsr-x (2775) — setgid ensures new files inherit group
-find "$CONFIG_DIR" -type d -exec chmod 2775 {} +
+find "$CONFIG_DIR" -path "$CONFIG_DIR/.git" -prune -o -type d -exec chmod 2775 {} +
 
-# Files: rw-rw-r-- (664) — group can edit
-find "$CONFIG_DIR" -type f -exec chmod 664 {} +
+# Regular files: add group write without stripping existing execute bits
+find "$CONFIG_DIR" -path "$CONFIG_DIR/.git" -prune -o -type f -exec chmod g+w,a+r {} +
 
-# Scripts: rwxrwxr-x (775) — executable for group
-find "$CONFIG_DIR" -name "*.sh" -type f -exec chmod 775 {} +
+# Scripts: ensure executable for owner and group
+find "$CONFIG_DIR" -path "$CONFIG_DIR/.git" -prune -o -name "*.sh" -type f -exec chmod 775 {} +
+
+if [[ -d "$CONFIG_DIR/.git" ]]; then
+    git -C "$CONFIG_DIR" config core.sharedRepository group || true
+fi
 
 log_ok "Permissions set: members of '$GROUP' can now edit configs in $CONFIG_DIR"
 
@@ -163,14 +168,11 @@ fi
 log_info "Running nixos-rebuild switch --flake .#$HOSTNAME"
 log_info "This may take a while..."
 
-sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+if env NIX_CONFIG="experimental-features = nix-command flakes" \
     nixos-rebuild switch \
     --flake ".#$HOSTNAME" \
-    --impure \
     --show-trace \
-    --print-build-logs 2>&1 | tee -a /tmp/bootstrap-rebuild.log
-
-if [[ ${PIPESTATUS[0]} -eq 0 ]]; then
+    --print-build-logs 2>&1 | tee -a /tmp/bootstrap-rebuild.log; then
     log_ok "Rebuild successful!"
 else
     log_err "Rebuild failed. Check /tmp/bootstrap-rebuild.log"
@@ -183,15 +185,16 @@ fi
 echo ""
 echo "=== [5/5] Home Manager ==="
 
-if command -v home-manager >/dev/null 2>&1; then
-    log_info "Activating home-manager..."
-    if home-manager switch --flake ".#$HOSTNAME" 2>/dev/null; then
+TARGET_USER="${SUDO_USER:-}"
+if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && command -v home-manager >/dev/null 2>&1; then
+    log_info "Activating home-manager for '$TARGET_USER'..."
+    if sudo -u "$TARGET_USER" home-manager switch --flake ".#$TARGET_USER" -b hm-backup 2>/dev/null; then
         log_ok "Home Manager activated"
     else
         log_warn "Home Manager skipped (may need session restart)"
     fi
 else
-    log_info "Home Manager will be available after next login"
+    log_info "Home Manager will be applied on rebuild/next login (run 'hswitch $HOSTNAME' as your user if needed)"
 fi
 
 # =============================================================================
@@ -208,5 +211,5 @@ echo "  git push"
 echo ""
 echo "Commands:"
 echo "  nixos-rebuild switch --flake $FLAKE_DIR#$HOSTNAME"
-echo "  home-manager switch --flake $FLAKE_DIR#$HOSTNAME"
+echo "  home-manager switch --flake $FLAKE_DIR#<username>"
 echo ""

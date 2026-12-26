@@ -2,12 +2,11 @@
 
 let
   cfg = config.system-modules.swap;
-  ramSizeGB = config.hardware.memorySize or 8;
   defaultZramPercent =
-    if ramSizeGB < 4 then 100 else
-    if ramSizeGB < 8 then 75 else
-    if ramSizeGB < 16 then 60 else
-    if ramSizeGB < 32 then 50 else
+    if cfg.memorySizeGB < 4 then 100 else
+    if cfg.memorySizeGB < 8 then 75 else
+    if cfg.memorySizeGB < 16 then 60 else
+    if cfg.memorySizeGB < 32 then 50 else
     33;
 in
 {
@@ -39,10 +38,16 @@ in
       description = "Enable zram (always has priority over swap)";
     };
 
+    memorySizeGB = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 8;
+      description = "Host RAM size in GiB used to compute default zramMemoryPercent.";
+    };
+
     zramMemoryPercent = lib.mkOption {
       type = lib.types.int;
       default = defaultZramPercent;
-      description = "Max ram percent that zram would use. Automatically set if you provide config.hardware.memorySize.";
+      description = "Max RAM percent that zram can use (defaults based on memorySizeGB).";
     };
   };
 

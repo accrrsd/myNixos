@@ -54,7 +54,7 @@ in
 
     (lib.mkIf (cfg.prefer == "user") {
       # Take the file away from Home Manager so it becomes a regular, writable
-      # file. settings.nix enables xdg.mimeApps, hence mkForce.
+      # file even if another module enables xdg.mimeApps.
       xdg.mimeApps.enable = lib.mkForce false;
 
       # Seed once after Home Manager finished managing files: linkGeneration

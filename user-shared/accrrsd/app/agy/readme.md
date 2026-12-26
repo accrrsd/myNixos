@@ -1,16 +1,21 @@
-# agy wrappers (`agy` / `dagy` / `bagy`)
+# agy wrappers (`dagy` / `bagy`)
 
-Installs three commands that run the same Antigravity CLI binary
+Installs two commands that run the same Antigravity CLI binary
 (`content/agy-bin/agy` inside the docker-antigravity checkout) in different
 environments:
 
 | Command | Environment | Script |
 | --- | --- | --- |
-| `agy`, `dagy` | one-off Docker container sharing `agy-proxy`'s network namespace (MagicDNS DoH + AmneziaWG + 3proxy) | `agy-container.sh` |
+| `dagy` | one-off Docker container sharing `agy-proxy`'s network namespace (MagicDNS DoH + AmneziaWG + 3proxy) | `agy-container.sh` |
 | `bagy` | `antigravity` distrobox (full system access; traffic routed through sing-box on `127.0.0.1:20171` via `HTTP(S)_PROXY`, bypass with `AGY_NO_PROXY=1`) | `agy-box.sh` |
 
-All three forward arguments and the current working directory, so they behave
-like a native `agy` (e.g. `agy --effort low --dangerously-skip-permissions`,
+There is intentionally **no bare `agy` command on PATH** — the agy binary is
+only reached through `dagy`/`bagy` (each execs it by absolute path or inside
+its container/distrobox), so removing `agy` does not affect them or the
+distrobox. A future flake-based system-wide `agy` can be added later.
+
+Both forward arguments and the current working directory, so they behave like a
+native agy (e.g. `dagy --effort low --dangerously-skip-permissions`,
 `bagy -p '...'`). `bagy` additionally supports the patcher subcommands
 `patch1`/`patch2`/`patch3` (same patchers as the Docker entrypoint, run inside
 the box against the same shared binary; `bagy patch2 status|patch|restore`

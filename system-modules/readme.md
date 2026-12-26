@@ -29,6 +29,7 @@ system-modules/
 │   ├── niri.nix
 │   ├── razer-peripherals.nix
 │   ├── rgb-control.nix
+│   ├── sddm/
 │   ├── sing-box.nix
 │   ├── steam.nix
 │   ├── zapret-discord-youtube.nix
@@ -57,7 +58,6 @@ imports = [
   ../system-modules/hardware/sound.nix
   ../system-modules/hardware/networking.nix
   ../system-modules/hardware/printing.nix
-  ../system-modules/hardware/virtualization.nix
   ../system-modules/hardware/systemd.nix
   ../system-modules/hardware/keyboard-layout.nix
 ];

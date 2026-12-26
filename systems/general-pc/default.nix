@@ -1,6 +1,8 @@
 { ... }:
 
 {
+  networking.hostName = "general-pc";
+
   imports = [
     ../general.nix
     ./users

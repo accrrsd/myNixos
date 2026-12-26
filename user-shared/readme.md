@@ -29,7 +29,6 @@ Defines baseline home-manager settings shared across hosts for `accrrsd`:
 - `programs.git` identity settings.
 - `xdg.enable = true` and `xdg.userDirs.extraConfig` (`XDG_GAME_DIR`, `XDG_GAME_SAVE_DIR`).
 - `user-modules.mimeApps.associations` (imported from [user-modules](../user-modules/readme.md)) mapping browser, file manager, text, media, code, and image types to default desktop entries.
-- `home.activation.ensureTrashDir` to ensure `$XDG_DATA_HOME/Trash/{files,info}` exist with `0700` permissions.
 
 ### `accrrsd/app/`
 
@@ -39,7 +38,7 @@ Per-application user configurations that pair with modules from [user-modules](.
 - `hyprland/` exposes `options.user-shared.hyprland` (`useMatugen`, `configType` as `"lua"` or `"hyprconf"`, and `terminal`). It installs `imv`, `thunar`, and `mousepad`, configures Mousepad via `dconf.settings`, links `config/` and `color-scheme/` under `~/.config/hypr/`, generates `~/.config/Thunar/uca.xml` from `thunar-uca.xml` (replacing `@terminal@`), and loads the chosen config scheme.
 - `niri/` exposes `options.user-shared.niri` (`useMatugen`, `extraConfig`) and writes `~/.config/niri/config-files`, `color-schemes/niri-matugen.kdl`, and `config.kdl`.
 - `ohmyposh/` enables `programs.oh-my-posh` with zsh and bash integration using `config.json`.
-- `ssh.nix` enables `services.ssh-agent` and `programs.ssh` with `AddKeysToAgent = "yes"`, default key `~/.ssh/id_rsa`, and `IdentitiesOnly = "yes"` for `github.com`.
+- `ssh.nix` enables `services.ssh-agent` and `programs.ssh` with `AddKeysToAgent = "yes"`, default key `~/.ssh/id_ed25519`, and `IdentitiesOnly = "yes"` for `github.com`.
 
 ## How It Is Consumed
 

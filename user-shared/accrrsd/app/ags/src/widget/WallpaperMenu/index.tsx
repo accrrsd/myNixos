@@ -34,7 +34,7 @@ type WeClampMode = (typeof WE_CLAMP_MODES)[number]
 
 const WE_DIR = `${GLib.get_home_dir()}/.local/share/Steam/steamapps/workshop/content/431960`
 const STATIC_DIRS = [
-  "/nixos-config/src/predefined-wallpaper",
+  GLib.getenv("WALLPAPER_DIR") || `${GLib.get_user_data_dir()}/ags-data/predefined-wallpaper`,
   `${GLib.get_home_dir()}/Pictures/Wallpapers`,
 ]
 const STATIC_EXTS = [".jpg", ".jpeg", ".png", ".webp"]

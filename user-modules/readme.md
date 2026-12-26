@@ -21,7 +21,7 @@ user-modules/
 
 ### Subdirectories
 
-- `matugen/` contains `default.nix`, `config.toml`, helper scripts (`scripts/select-wallpaper.sh`, `scripts/startup-matugen-ui.sh`), and `templates/` (`.in` files for GTK, Hyprland, Kitty, Kvantum, Niri, OpenRGB, Pywalfox, Qtct, Rofi, Discord, and CSS colors).
+- `matugen/` contains `default.nix`, `config.toml`, helper scripts (`scripts/select-wallpaper.sh`, `scripts/clipboard-picker.sh`, `scripts/emoji-picker.sh`), and `templates/` (`.in` files for GTK, Hyprland, Kitty, Kvantum, Niri, OpenRGB, Pywalfox, Qtct, Rofi, Discord, and CSS colors).
 - `rofi/` provides `default.nix` (with the `user-modules.rofi` option namespace, including `useMatugen`), `matugen-colors.rasi.in`, and `theme1/` `.rasi` files (`config.rasi`, `bemoji.rasi`, `bottom_large.rasi`, `wall_select.rasi`).
 - `zsh/` holds shell setup in `default.nix`.
 - `utils/` groups reusable helper modules and package sets: `code-libs.nix`, `general-packages.nix`, `mime-apps-merger.nix` (options under `user-modules.mimeApps`), and `wayland-utils.nix`. See [utils/description.md](utils/description.md).

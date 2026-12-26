@@ -11,7 +11,7 @@
 
   home.activation = {
     reloadNiri = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ -n "''${NIRI_INSTANCE_SIGNATURE-}" ]; then
+      if [ -n "''${NIRI_SOCKET-}" ]; then
         ${pkgs.niri}/bin/niri msg action load-config-file
       fi
     '';

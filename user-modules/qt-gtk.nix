@@ -20,7 +20,8 @@
   # KISS. Qt theming is insane. PlatformTheme - something like backend, when style is frontend. 
   qt = {
     enable = true;
-    platformTheme.name = "adwaita";
+    # Match matugen's qt5ct/qt6ct color schemes and QT_QPA_PLATFORMTHEME=qt6ct.
+    platformTheme.name = "qtct";
     style.name = "kvantum";
     qt5ctSettings.Appearance = {
       standard_dialogs = "xdgdesktopportal";
