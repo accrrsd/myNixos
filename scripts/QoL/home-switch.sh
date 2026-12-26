@@ -5,8 +5,8 @@ set -euo pipefail
 
 clear
 
-CONFIG_ROOT="/nixos-config"
-TARGET_HOST="${1:-$HOSTNAME}"
+CONFIG_ROOT="${CONFIG_ROOT:-$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null || echo /nixos-config)}"
+TARGET_HOST="${1:-${HOSTNAME:-}}"
 HOST_DIR="$CONFIG_ROOT/systems/$TARGET_HOST"
 FLAKE_DIR="$HOST_DIR/flake"
 

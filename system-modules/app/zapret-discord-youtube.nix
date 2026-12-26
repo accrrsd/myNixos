@@ -12,11 +12,12 @@
 
     gameFilter = "null";
 
-    listGeneral = [ "example.com" "test.org" "mysite.net" ];
-    listExclude = [ "ubisoft.com" "origin.com" ];
+    # Populate these with real domains/IPs as needed (placeholders removed).
+    listGeneral = [ ];
+    listExclude = [ ];
 
-    ipsetAll = [ "192.168.1.0/24" "10.0.0.1" ];
-    ipsetExclude = [ "203.0.113.0/24" ];
+    ipsetAll = [ ];
+    ipsetExclude = [ ];
 
     nfqwsAppend = [
       ''--filter-udp=50000-65000 --dpi-desync=fake --dpi-desync-repeats=6''

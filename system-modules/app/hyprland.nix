@@ -1,17 +1,24 @@
 { config, pkgs, lib, ... }:
 let
-  hyprExit = ''
-    if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
-      exit 1
-    fi
-    VERSION=$(hyprctl version | awk '/^Hyprland/ {print $2}' | cut -d'-' -f1)
-    MINOR_VERSION=$(echo "$VERSION" | cut -d'.' -f2)
-    if [ -n "$MINOR_VERSION" ] && [ "$MINOR_VERSION" -gt 54 ]; then
-      hyprctl dispatch "hl.dsp.exit()"
-    else
-      hyprctl dispatch exit
-    fi
-  '';
+  hyprexit = pkgs.writeShellApplication {
+    name = "hyprexit";
+    runtimeInputs = with pkgs; [ hyprland gawk coreutils ];
+    text = ''
+      if [ -z "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        exit 1
+      fi
+      VERSION="$(hyprctl version | awk '/^Hyprland/ {print $2}' | cut -d'-' -f1)"
+      MAJOR_VERSION="$(echo "$VERSION" | cut -d'.' -f1)"
+      MINOR_VERSION="$(echo "$VERSION" | cut -d'.' -f2)"
+      if [ -n "$MAJOR_VERSION" ] && [ -n "$MINOR_VERSION" ] && {
+        [ "$MAJOR_VERSION" -gt 0 ] || { [ "$MAJOR_VERSION" -eq 0 ] && [ "$MINOR_VERSION" -gt 54 ]; }
+      }; then
+        hyprctl dispatch "hl.dsp.exit()"
+      else
+        hyprctl dispatch exit
+      fi
+    '';
+  };
 in
 {
   # use mkMerge to prevent same level options/config error
@@ -29,7 +36,7 @@ in
         kitty # needed as base terminal
         hyprpolkitagent # auth
         hyprshot # screenshot tool specific for hyprland
-        (writeShellScriptBin "hyprexit" hyprExit)
+        hyprexit
       ];
 
       xdg.portal.config = {

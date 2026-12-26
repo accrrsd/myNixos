@@ -3,7 +3,7 @@
   "app_launcher": {
     "gaps_proportion": 0.33,
     "launcher.font": "14pt Hack Nerd Font, sans-serif",
-    "launcher.icon_size_multiplayer": 1.25,
+    "launcher.icon_size_multiplier": 1.25,
     "height_mode": "fancy",
     "fancy_settings": {
       "speed": 0.02,

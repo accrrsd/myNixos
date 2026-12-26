@@ -1,17 +1,16 @@
 binds {
     Mod+Q { spawn "kitty"; }
     Mod+W { close-window; }
-    Mod+E { spawn "dolphin"; }
+    Mod+E { spawn "thunar"; }
     Mod+T { toggle-window-floating; }
-    Mod+Space { spawn "rofi" "-show" "drun"; }
+    Mod+Space { spawn "sh" "-c" "ags request toggle 2>/dev/null || rofi -show drun"; }
     Mod+B { spawn "firefox"; }
     Mod+V { spawn "clipboard-picker"; }
     Mod+Period { spawn "emoji-picker"; }
 
-    // ScreenShots (matching hyprshot bindings)
-    Print { spawn "hyprshot" "-m" "region" "--clipboard-only"; }
-    Mod+Print { spawn "hyprshot" "-m" "window" "--clipboard-only"; }
-    Mod+Shift+Print { spawn "hyprshot" "-m" "output" "--clipboard-only"; }
+    // Screenshots (grim + slurp, compositor-independent)
+    Print { spawn "sh" "-c" "grim -g \"$(slurp)\" - | wl-copy"; }
+    Mod+Shift+Print { spawn "sh" "-c" "grim - | wl-copy"; }
 
     // Window / Column manipulation
     Mod+F { maximize-column; }

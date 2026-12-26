@@ -31,7 +31,7 @@ builds), runs `git add` (never commit), and answers the user.
   utilities inside. Use only if bagy is broken (eligibility patch lost after a
   CLI update, container issue). For tasks where the agent needs git/system
   utilities, dagy is NOT suitable.
-- Current PATH state: `~/.local/bin/agy` → `agy-box.sh` (i.e. `agy` = bagy).
+- Current HM-managed PATH state (`user-shared/accrrsd/app/agy/default.nix`): `dagy` runs `agy-container.sh` (Docker), `bagy` runs `agy-box.sh` (distrobox). There is **no bare `agy` command** — the agy binary is only reached through dagy/bagy (each execs it by absolute path or inside its container/distrobox). `~/.local/bin` is on `PATH` for manual overrides.
 - If the agent reports "Eligibility Check failed" — the patch is gone; ask the
   user to re-issue the patch (`bagy patch2 status|patch`) or switch to dagy.
   Do NOT fix the patch yourself.

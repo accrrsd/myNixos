@@ -19,7 +19,8 @@ fi
 
 if [[ ! -f "$KEY_PATH" ]]; then
     echo "→ Generating $KEY_TYPE key for $EMAIL..."
-    ssh-keygen -t "$KEY_TYPE" -C "$EMAIL" -f "$KEY_PATH" -N ""
+    echo "  (Recommended: enter a strong passphrase when prompted)"
+    ssh-keygen -t "$KEY_TYPE" -C "$EMAIL" -f "$KEY_PATH"
 else
     echo "✓ Key already exists: $KEY_PATH"
 fi

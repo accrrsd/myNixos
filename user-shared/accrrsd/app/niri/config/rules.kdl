@@ -7,7 +7,7 @@ window-rule {
 // Float desktop portal dialogs (case insensitive regex matching)
 window-rule {
     match app-id=r#"(?i)xdg-desktop-portal-gtk"#
-    match app-id=r#"(?i)xdg-desktop-portal-hyperland"#
+    match app-id=r#"(?i)xdg-desktop-portal-hyprland"#
     open-floating true
 }
 

@@ -1,11 +1,15 @@
-# Installs the `agy` / `dagy` / `bagy` wrappers on PATH via writeShellScriptBin
+# Installs the `dagy` / `bagy` wrappers on PATH via writeShellScriptBin
 # (home.packages -> /nix/store, linked into ~/.nix-profile/bin).
 #
-# - `agy` / `dagy`: run the Antigravity CLI inside a one-off Docker container
-#   sharing the agy-proxy network namespace (MagicDNS DoH + AmneziaWG +
-#   3proxy). This is what Orca's `antigravity` agent launches.
-# - `bagy`: runs the same CLI inside the `antigravity` distrobox (host
-#   network, full system access) — for AI swarms and system-level tooling.
+# - `dagy`: runs the Antigravity CLI inside a one-off Docker container sharing
+#   the agy-proxy network namespace (MagicDNS DoH + AmneziaWG + 3proxy).
+# - `bagy`: runs the same CLI inside the `antigravity` distrobox (host network,
+#   full system access) — for AI swarms and system-level tooling.
+#
+# There is deliberately NO bare `agy` command on PATH: the agy binary is only
+# reached THROUGH these two wrappers (each execs it by absolute path, or inside
+# its container/distrobox), so dropping `agy` cannot break bagy/dagy or the
+# distrobox. A future flake-based system-wide `agy` can be added later.
 #
 # The wrappers need the docker-antigravity checkout (agy binary + images);
 # adjust `contentDir` below if that checkout moves, or export AGY_CONTENT_DIR.
@@ -13,10 +17,10 @@
 let
   contentDir = "/mnt/hdd1/0_Armamentarium/1_docker_agy/content";
 
-  # Wrap a checkout script into a store package that exports AGY_CONTENT_DIR.
+  # Wrap a checkout script into a store package, respecting user-provided AGY_CONTENT_DIR.
   mkShim = name: script:
     pkgs.writeShellScriptBin name ''
-      export AGY_CONTENT_DIR="${contentDir}"
+      export AGY_CONTENT_DIR="''${AGY_CONTENT_DIR:-${contentDir}}"
       exec "${script}" "$@"
     '';
 
@@ -25,7 +29,6 @@ let
 in
 {
   home.packages = [
-    (mkShim "agy" container)
     (mkShim "dagy" container)
     (mkShim "bagy" box)
   ];
@@ -35,7 +38,10 @@ in
   # (~/.zshrc is bypassed because ZDOTDIR points at ~/.config/zsh).
   programs.zsh.envExtra = ''
     if [ -d "$HOME/.local/bin" ]; then
-      export PATH="$HOME/.local/bin:$PATH"
+      case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) export PATH="$HOME/.local/bin:$PATH" ;;
+      esac
     fi
   '';
 }

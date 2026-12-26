@@ -18,7 +18,7 @@
     #   daemon.settings.features.cdi = true;
     # };
   };
-  users.extraGroups.docker.members = [ "xnm" ];
+  # Docker group membership is configured per host (e.g. systems/<host>/users/default.nix).
 
 
   # enable virtual machine
@@ -37,7 +37,7 @@
 #     defaultNetwork.settings.dns_enabled = true;
 #   };
 #   environment.variables.DBX_CONTAINER_MANAGER = "podman";
-#   users.extraGroups.podman.members = [ "xnm" ];
+#   users.extraGroups.podman.members = [ "<user>" ];
 #
 #   environment.systemPackages = with pkgs; [
 #     nvidia-docker

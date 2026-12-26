@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Pinned to 25.11 solely for oldpkgs.pywalfox-native (see user-modules/matugen/default.nix).
+    # Remove once pywalfox-native builds cleanly on the main nixpkgs channel.
     nixpkgs-old.url = "github:NixOS/nixpkgs/nixos-25.11";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
@@ -10,12 +12,18 @@
     };
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
-    nixcord.url = "github:4evy/nixcord";
+    nixcord = {
+      url = "github:4evy/nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     astal.url = "github:aylur/astal";
     astal.inputs.nixpkgs.follows = "nixpkgs";
     ags.url = "github:aylur/ags";
     ags.inputs.nixpkgs.follows = "nixpkgs";
-    zapret-discord-youtube.url = "github:kartavkun/zapret-discord-youtube";
+    zapret-discord-youtube = {
+      url = "github:kartavkun/zapret-discord-youtube";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-old, home-manager, ... }@inputs:
@@ -33,55 +41,8 @@
         config.allowUnfree = true;
       };
     };
-    # # Workaround for nixpkgs#600381 (nixos-26.11 kmod aggregator regression):
-    # # the stock aggregator unconditionally concatenates per-module `.ko.cer`
-    # # signature files for every out-of-tree module, so unsigned modules built
-    # # from a custom Makefile (vmware's vmmon/vmnet) break the module closure
-    # # with `cat: misc/vmmon.ko.cer: No such file or directory` (exit 123).
-    # # This re-implements pkgs.aggregateModules identically, except missing
-    # # `.ko.cer` files are skipped instead of fatal. Remove once upstream fixes
-    # # the aggregator.
-    # overlay-kernel-module-certs = final: prev: {
-    #   aggregateModules = modules:
-    #     final.buildEnv {
-    #       name = "kernel-modules";
-    #       paths = modules;
-    #       pathsToLink = [ "/lib/modules" "/etc/depmod.d" ];
-    #       postBuild = ''
-    #         source ${final.stdenvNoCC}/setup
-
-    #         if ! test -d "$out/lib/modules"; then
-    #           echo "No modules found."
-    #           exit 0
-    #         fi
-
-    #         kernelVersion=$(cd $out/lib/modules && ls -d *)
-    #         if test "$(echo $kernelVersion | wc -w)" != 1; then
-    #            echo "inconsistent kernel versions: $kernelVersion"
-    #            exit 1
-    #         fi
-
-    #         echo "kernel version is $kernelVersion"
-
-    #         shopt -s extglob
-
-    #         if test -w $out/lib/modules/$kernelVersion; then
-    #             rm -f $out/lib/modules/$kernelVersion/modules.!(builtin*|order*|cer)
-    #             ${final.kmod}/bin/depmod -b $out -C $out/etc/depmod.d -a $kernelVersion
-    #             cd -- "$out/lib/modules/$kernelVersion"
-
-    #             cp --no-preserve=mode,ownership --remove-destination \
-    #               -- "$(readlink -f modules.cer)" modules.cer
-    #             sed "1,$(wc -l < modules.order)d; s/\.ko.*/.ko.cer/" modules.dep \
-    #                 | while IFS= read -r cert; do
-    #                     if test -f "$cert"; then
-    #                         cat "$cert"
-    #                     fi
-    #                   done >> modules.cer
-    #         fi
-    #       '';
-    #     };
-    # };
+    # Note: if nixpkgs#600381 (aggregateModules requiring .ko.cer for unsigned
+    # out-of-tree modules) regresses again, re-add the overlay from git history.
   in {
     nixosConfigurations.accrrsd-pc-nix = nixpkgs.lib.nixosSystem {
       inherit system;
@@ -93,7 +54,7 @@
         inputs.home-manager.nixosModules.home-manager
         inputs.nix-flatpak.nixosModules.nix-flatpak
         {
-          nixpkgs.overlays = [ overlay-unstable overlay-old  ]; # overlay-kernel-module-certs
+          nixpkgs.overlays = [ overlay-unstable overlay-old ];
           nixpkgs.config.allowUnfree = true;
           # add module to home manager as nixos module
           home-manager.sharedModules = [

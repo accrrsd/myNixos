@@ -66,6 +66,8 @@
     killall # analogue of pkill -f
     nix-index # indexes nix packages
     deadnix # nix unused code search
+    statix # nix linter
+    shellcheck # shell script linter
     ouch # universal zip and unzip without many deps (without winrar because it really heavy deps)
   ];
 

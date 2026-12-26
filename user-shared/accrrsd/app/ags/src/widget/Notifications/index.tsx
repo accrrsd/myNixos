@@ -270,7 +270,7 @@ function getNotificationIcon(notification: AstalNotifd.Notification, expanded: (
       let fallbackPath = `${GLib.get_home_dir()}/.config/ags/assets/info-icon-svgrepo-com-symbolic.svg`
       let file = Gio.File.new_for_path(fallbackPath)
       if (!file.query_exists(null)) {
-        fallbackPath = `/nixos-config/user-shared/accrrsd/app/ags/src/assets/info-icon-svgrepo-com-symbolic.svg`
+        fallbackPath = `${GLib.get_home_dir()}/.config/ags/src/assets/info-icon-svgrepo-com-symbolic.svg`
         file = Gio.File.new_for_path(fallbackPath)
       }
 

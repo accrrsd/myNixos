@@ -1,5 +1,6 @@
 -- GTK_THEME forces dark theme for apps that don't read gsettings
 hl.env("GTK_THEME", "adw-gtk3-dark")
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- nvidia specific trash
 hl.env("LIBVA_DRIVER_NAME", "nvidia")

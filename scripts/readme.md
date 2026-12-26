@@ -45,7 +45,7 @@ Because Nix copies the flake from the working tree, newly created files must be 
 
 ### `QoL/home-switch.sh` (`hswitch`)
 
-Applies the standalone Home Manager configuration for a host from `/nixos-config/systems/<host>/flake` using `home-manager switch --flake "$FLAKE_DIR" -b hm-backup`, with desktop notifications on completion.
+Applies the standalone Home Manager configuration for a host from `$CONFIG_ROOT/systems/<host>/flake` (`CONFIG_ROOT` defaults to the current git repo root, falling back to `/nixos-config`) using `home-manager switch --flake "$FLAKE_DIR" -b hm-backup`, with desktop notifications on completion.
 
 ```sh
 hswitch              # switch using $HOSTNAME
@@ -54,7 +54,7 @@ hswitch some-host    # switch for a specific host
 
 ### `QoL/flake-update.sh`
 
-Updates flake inputs inside `/nixos-config/systems/<host>/flake` using `nix flake update`, with desktop notifications on completion.
+Updates flake inputs inside `$CONFIG_ROOT/systems/<host>/flake` (`CONFIG_ROOT` defaults to the current git repo root, falling back to `/nixos-config`) using `nix flake update`, with desktop notifications on completion.
 
 ```sh
 ./scripts/QoL/flake-update.sh                      # update all inputs for $HOSTNAME
@@ -84,13 +84,13 @@ If no hostname is provided, it defaults to `general-pc`.
 
 ### `setup/create-new-system.sh`
 
-Scaffolds a new machine directory under `/nixos-config/systems/<pc-name>` using the templates in `setup/template/`. It detects `boot.loader.grub.device` from `/etc/nixos/configuration.nix` and renders `flake.nix`, `pc-config.nix`, `users/users.nix`, and `users/<username>/user-config.nix`.
+Scaffolds a new machine directory under `$CONFIG_ROOT/systems/<pc-name>` (`CONFIG_ROOT` defaults to the current git repo root, falling back to `/nixos-config`) using the templates in `setup/template/`. It detects `boot.loader.grub.device` from `/etc/nixos/configuration.nix` and renders `flake.nix`, `default.nix`, `users/default.nix`, and `users/<username>/default.nix`.
 
 ```sh
 ./scripts/setup/create-new-system.sh <pc-name> <username> [nixpkgs-version]
 ```
 
-`nixpkgs-version` defaults to `25.05`.
+`nixpkgs-version` defaults to `26.11`.
 
 ### `setup/create-ssh-github.sh`
 

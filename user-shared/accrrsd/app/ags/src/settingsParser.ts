@@ -41,7 +41,7 @@ export interface FancySettings {
 export interface LauncherConfig {
   gaps_proportion: number
   "launcher.font": string
-  "launcher.icon_size_multiplayer": number
+  "launcher.icon_size_multiplier": number
   height_mode: "fancy" | "full"
   fancy_settings: FancySettings
   commands: Record<string, CommandConfig>
@@ -86,7 +86,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   app_launcher: {
     gaps_proportion: 0.33,
     "launcher.font": "14pt Hack Nerd Font, sans-serif",
-    "launcher.icon_size_multiplayer": 1.25,
+    "launcher.icon_size_multiplier": 1.25,
     height_mode: "full",
     fancy_settings: {
       speed: 0.05,
@@ -134,12 +134,6 @@ export const DEFAULT_CONFIG: AppConfig = {
         exec: "ags request tray",
         name: "Tray",
         icon: "preferences-system"
-      },
-      m: {
-        type: "launch",
-        exec: "ags request music {urlargs}",
-        name: "Music Player",
-        icon: "applications-multimedia"
       },
       n: {
         type: "launch",
@@ -255,13 +249,12 @@ function loadConfig(): AppConfig {
         app_launcher: {
           gaps_proportion: typeof parsedLauncher.gaps_proportion === "number" ? parsedLauncher.gaps_proportion : DEFAULT_CONFIG.app_launcher.gaps_proportion,
           "launcher.font": typeof parsedLauncher["launcher.font"] === "string" ? parsedLauncher["launcher.font"] : DEFAULT_CONFIG.app_launcher["launcher.font"],
-          "launcher.icon_size_multiplayer": typeof parsedLauncher["launcher.icon_size_multiplayer"] === "number" ? parsedLauncher["launcher.icon_size_multiplayer"] : DEFAULT_CONFIG.app_launcher["launcher.icon_size_multiplayer"],
+          "launcher.icon_size_multiplier": typeof parsedLauncher["launcher.icon_size_multiplier"] === "number" ? parsedLauncher["launcher.icon_size_multiplier"] : DEFAULT_CONFIG.app_launcher["launcher.icon_size_multiplier"],
           height_mode: typeof parsedLauncher.height_mode === "string" && (parsedLauncher.height_mode === "fancy" || parsedLauncher.height_mode === "full") ? parsedLauncher.height_mode : DEFAULT_CONFIG.app_launcher.height_mode,
           fancy_settings,
-          commands: {
-            ...DEFAULT_CONFIG.app_launcher.commands,
-            ...(parsedLauncher.commands && typeof parsedLauncher.commands === "object" ? parsedLauncher.commands : {})
-          }
+          commands: parsedLauncher.commands && typeof parsedLauncher.commands === "object" && !Array.isArray(parsedLauncher.commands)
+            ? parsedLauncher.commands
+            : DEFAULT_CONFIG.app_launcher.commands
         },
         notifications,
         time_osd: timeOsd,
@@ -290,6 +283,7 @@ try {
     // Check periodically/setup monitor if created later
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 5000, () => {
       if (Gio.File.new_for_path(configPath).query_exists(null)) {
+        setConfig(loadConfig())
         monitorFile(configPath, () => {
           console.log("[settingsParser] Config file changed, reloading...")
           const newConfig = loadConfig()
@@ -378,20 +372,20 @@ export const eraserRadius = hyprRounding + hyprBorder
 const activeConfig = configState.peek().app_launcher
 export const GAPS_PROPORTION = activeConfig.gaps_proportion
 export const launcherFont = activeConfig["launcher.font"]
-export const launcherIconSizeMultiplayer = activeConfig["launcher.icon_size_multiplayer"]
+export const launcherIconSizeMultiplier = activeConfig["launcher.icon_size_multiplier"]
 
-export function computeIconSize(font: string, multiplayer: number): number {
+export function computeIconSize(font: string, multiplier: number): number {
   const match = font.match(/(\d+)(pt|px)/)
   if (match) {
     const val = parseInt(match[1])
     const unit = match[2]
     const px = unit === "pt" ? val * 1.333 : val
-    return Math.round(px * 1.5 * multiplayer)
+    return Math.round(px * 1.5 * multiplier)
   }
   return 24
 }
 
-export const launcherIconSize = computeIconSize(launcherFont, launcherIconSizeMultiplayer)
+export const launcherIconSize = computeIconSize(launcherFont, launcherIconSizeMultiplier)
 export const heightMode = activeConfig.height_mode
 export const fancySpeed = activeConfig.fancy_settings.speed
 export const fancySettings = activeConfig.fancy_settings

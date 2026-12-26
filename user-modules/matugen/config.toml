@@ -10,23 +10,16 @@ post_hook = "[ -n \"$HYPRLAND_INSTANCE_SIGNATURE\" ] && hyprctl reload || true"
 input_path = "~/.config/matugen/templates/rofi.rasi.in"
 output_path = "~/.config/rofi/colors.rasi"
 
-[templates.waybar]
-input_path = "~/.config/matugen/templates/colors.css.in"
-output_path = "~/.config/waybar/colors.css"
-# post_hook = "pkill -SIGUSR2 waybar" # dont need cause i use script with waybar reset, also command may be wrong.
-
 [templates.gtk3]
 input_path = "~/.config/matugen/templates/gtk.css.in"
 output_path = "~/.cache/matugen/colors-gtk3.css"
-# the portal restart makes file-chooser dialogs reload the fresh matugen CSS
-# (portal-gtk loads it once at process start and would keep stale colors)
-post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\"; systemctl --user restart xdg-desktop-portal-gtk.service 2>/dev/null || true"
+post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\""
 
 [templates.gtk4]
 input_path = "~/.config/matugen/templates/gtk.css.in"
 output_path = "~/.cache/matugen/colors-gtk4.css"
-# the portal restart makes file-chooser dialogs reload the fresh matugen CSS
-# (portal-gtk loads it once at process start and would keep stale colors)
+# Restart portal-gtk once (on gtk4 only, not twice) so file-chooser dialogs
+# reload the fresh matugen CSS instead of keeping stale colors from startup.
 post_hook = "dconf write /org/gnome/desktop/interface/color-scheme \"'prefer-{{mode}}'\"; systemctl --user restart xdg-desktop-portal-gtk.service 2>/dev/null || true"
 
 [templates.color-scheme]
@@ -108,4 +101,4 @@ colors_to_compare = [
   { name = "yellow", color = "#f9bd30" },
 ]
 compare_to = "{{colors.primary.default.hex}}"
-post_hook = "papirus-folders -t Papirus-Dark -C {{closest_color}}"
+post_hook = "[ -w \"$HOME/.local/share/icons/Papirus-Dark\" ] && papirus-folders -t Papirus-Dark -C {{closest_color}} || true"

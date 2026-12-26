@@ -1,4 +1,4 @@
-{ pkgs, inputs, outputs, ... }: {
+{ pkgs, inputs, ... }: {
 
   users.users.accrrsd = {
     isNormalUser = true;
@@ -12,7 +12,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = { inherit inputs outputs; };
+    extraSpecialArgs = { inherit inputs; };
     users = {
       accrrsd = import ./accrrsd;
     };

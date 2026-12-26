@@ -6,7 +6,7 @@ let
   cfg = config.user-modules.virtualSurround;
 
   virtualSurroundConfig =
-    (import ../src/sound/sink-virtual-surround-7.1-hesuvi.nix) {
+    (import ../../src/sound-3d/sink-virtual-surround-7.1-hesuvi.nix) {
       hrtfPath = cfg.hrtfPath;
     };
 in {
@@ -15,7 +15,7 @@ in {
 
     hrtfPath = lib.mkOption {
       type = lib.types.path;
-      default = ../src/sound-3d/oal_dflt.wav;
+      default = ../../src/sound-3d/oal_dflt.wav;
       description = "Path to hrtf .wav file, used for virtual 7.1";
     };
   };

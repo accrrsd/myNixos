@@ -7,9 +7,11 @@
       programs.niri.enable = true;
     }
 
-    (lib.mkIf config.programs.hyprland.enable {
+    (lib.mkIf config.programs.niri.enable {
       environment.systemPackages = with pkgs; [
         alacritty # needed as base terminal
+        grim # Wayland screenshot tool (used by Niri binds)
+        slurp # Wayland region selector for grim
       ];
     })
   ];

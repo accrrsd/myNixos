@@ -11,7 +11,7 @@
   #     ports = []; 
   #     environment = {
   #       "ZU_CONTROLLER_ENDPOINT" = "http://127.0.0.1:9993";
-  #       "ZU_CONTROLLER_TOKEN" = "2tvlyd1zx2rx7lndt4uxf07t"; 
+  #       "ZU_CONTROLLER_TOKEN" = "<REDACTED>"; 
   #       "ZU_SECURE_COOKIE" = "false";
   #       "ZU_DEFAULT_USERNAME" = "admin";
   #       "ZU_DEFAULT_PASSWORD" = "1";

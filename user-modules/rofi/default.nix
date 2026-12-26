@@ -16,7 +16,7 @@ let
   processedFiles = lib.listToAttrs (map (fileName: {
     name = "rofi/${fileName}";
     value = {
-      source = pkgs.writeText fileName "${importLine}\n${builtins.readFile "${toString themeDir}/${fileName}"}";
+      source = pkgs.writeText fileName "${importLine}\n${builtins.readFile (themeDir + "/${fileName}")}";
     };
   }) rasiFileNames);
 in

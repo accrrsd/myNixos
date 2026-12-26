@@ -6,10 +6,8 @@ set -euo pipefail
 
 clear
 
-TARGET_HOST="${1:-}"
-if [ -z "$TARGET_HOST" ]; then
-    TARGET_HOST="$HOSTNAME"
-fi
+CONFIG_ROOT="${CONFIG_ROOT:-$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null || echo /nixos-config)}"
+TARGET_HOST="${1:-${HOSTNAME:-}}"
 
 if [ $# -gt 0 ]; then
     shift
@@ -34,7 +32,12 @@ on_exit() {
 }
 trap on_exit EXIT
 
-FLAKE_DIR="/nixos-config/systems/${TARGET_HOST}/flake"
+if [[ -z "$TARGET_HOST" ]]; then
+    echo "[!] Error: HOSTNAME is not set. Pass as argument or export it." >&2
+    exit 1
+fi
+
+FLAKE_DIR="${CONFIG_ROOT}/systems/${TARGET_HOST}/flake"
 
 if [ $# -gt 0 ]; then
     echo "Updating specific inputs inside ${TARGET_HOST}: $*"

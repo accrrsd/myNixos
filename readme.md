@@ -58,6 +58,6 @@ To scaffold a new machine configuration under `systems/<pc-name>/`, run:
 /nixos-config/scripts/setup/create-new-system.sh <pc-name> <username> [nixpkgs-version]
 ```
 
-The script reads `boot.loader.grub.device` from `/etc/nixos/configuration.nix`, defaults `nixpkgs-version` to `25.05`, and renders templates from `scripts/setup/template/` into `systems/<pc-name>/`.
+The script reads `boot.loader.grub.device` from `/etc/nixos/configuration.nix`, defaults `nixpkgs-version` to `26.11`, and renders templates from `scripts/setup/template/` into `systems/<pc-name>/` (`flake/flake.nix`, `default.nix`, `users/default.nix`, `users/<username>/default.nix`).
 
 See [`systems/readme.md`](systems/readme.md) for details on how per-machine configurations are organized.

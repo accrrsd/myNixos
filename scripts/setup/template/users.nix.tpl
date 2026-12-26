@@ -1,4 +1,6 @@
-{ config, pkgs, inputs, outputs, ... }: {
+{ pkgs, inputs, ... }: {
+  programs.zsh.enable = true;
+
   users.users.{{USER_NAME}} = {
     isNormalUser = true;
     description = "{{USER_NAME}}";
@@ -9,9 +11,9 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = { inherit inputs outputs; };
+    extraSpecialArgs = { inherit inputs; };
     users = {
-      {{USER_NAME}} = import ./users/{{USER_NAME}};
+      {{USER_NAME}} = import ./{{USER_NAME}};
     };
   };
 }

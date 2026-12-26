@@ -11,7 +11,9 @@ let
 
   sync-bt = pkgs.writeShellApplication {
     name = "sync-bt";
-    runtimeInputs = with pkgs; [ chntpw coreutils systemd util-linux uv ];
+    runtimeInputs = with pkgs; [ chntpw coreutils systemd util-linux ]
+      ++ lib.optionals (cfg.syncPackage != null) [ cfg.syncPackage ]
+      ++ lib.optionals (cfg.syncPackage == null) [ uv ];
     text = ''
       if [ "$EUID" -ne 0 ]; then
         echo "Please run as root: sudo sync-bt"
@@ -37,7 +39,24 @@ let
       fi
 
       echo "Syncing Bluetooth pairing keys (Linux -> Windows)..."
-      uvx bt-dualboot --win "$MOUNT_DIR" --sync-all -b
+      ${
+        if cfg.syncPackage != null then ''
+          "${lib.getExe cfg.syncPackage}" --win "$MOUNT_DIR" --sync-all -b
+        '' else ''
+          echo "[!] Warning: system-modules.bluetooth.syncWithWindows.syncPackage is not set." >&2
+          echo "[!] Fallback runs PyPI package 'bt-dualboot==${cfg.btDualbootVersion}' via uvx as root." >&2
+          read -r -p "Continue? [y/N] " reply
+          case "$reply" in
+            [yY]|[yY][eE][sS])
+              uvx --from "bt-dualboot==${cfg.btDualbootVersion}" bt-dualboot --win "$MOUNT_DIR" --sync-all -b
+              ;;
+            *)
+              echo "Aborted. Set syncPackage to a declarative derivation to avoid uvx as root." >&2
+              exit 1
+              ;;
+          esac
+        ''
+      }
 
       echo "Done! Reboot into Windows to verify your devices reconnect automatically."
     '';
@@ -62,6 +81,22 @@ in
       type = lib.types.str;
       example = "/dev/disk/by-uuid/1234567890ABCDEF";
       description = "Path to the Windows NTFS system partition (check with `lsblk -f`).";
+    };
+
+    syncPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = ''
+        Optional declarative bt-dualboot package (preferred over the uvx fallback).
+        When null, sync-bt prompts for confirmation before running the pinned
+        PyPI version via uvx as root.
+      '';
+    };
+
+    btDualbootVersion = lib.mkOption {
+      type = lib.types.str;
+      default = "1.0.1";
+      description = "Pinned bt-dualboot PyPI version used by the interactive uvx fallback.";
     };
   };
 
