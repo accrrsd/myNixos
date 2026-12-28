@@ -100,10 +100,20 @@
     # ai stuff
       sillytavern
       lmstudio
+      # antigravity-cli (`agy`) lives in user-shared/accrrsd/app/agy now:
+      # it's rebuilt there with the eligibility patch (region gate off) baked
+      # in, since the unpatched binary is unusable in Russia.
       # llama-cpp moved to flake-modules/ai (install: nix profile install .../flake-modules/ai#llama-cpp)
       # opencode config, bagy/dagy subagent wrappers, and the
       # bagy-delegation skill are repo-managed via
       # user-shared/accrrsd/app/opencode (HM-linked into ~/.config/opencode).
+      #
+      # Other agent skills are NOT repo-managed: they live in ~/.agents/skills
+      # (opencode picks them up directly). Installed imperatively via the
+      # `skills` CLI (skills.sh), e.g. aihero.dev "Skills for Real Engineers":
+      #   npx skills@latest add mattpocock/skills -g -a opencode -s '*' -y
+      # npx/nodejs comes from `nodejs` in user-modules/utils/code-libs.nix.
+      # Manage: npx skills ls -g | npx skills update -g | npx skills remove <name> -g
       opencode
 
     # no category
