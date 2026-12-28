@@ -288,12 +288,25 @@ export default function Applauncher() {
             // the terminal so their TUI has a place to live; the kitty window
             // closes when the binary exits. setsid -f detaches from the
             // launcher session.
-            const cmd = isAppImage
-              ? ["setsid", "-f", "appimage-run", path]
-              : ["setsid", "-f", TERMINAL, "-e", path]
-            execAsync(cmd).catch(err => {
+            //
+            // An AppImage's stdout+stderr is appended to
+            // ~/.local/state/ags-launcher/<name>.log. A detached GUI app's
+            // crash output (Rust panic, glibc abort message, WebKit/GTK error)
+            // would otherwise be lost: setsid -f throws the launcher's stdio
+            // away with it, so a crashing app leaves no trace anywhere.
+            const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
+            const onFail = (err: any) =>
               console.error(`[Launcher] Failed to launch ${name}:`, err)
-            })
+            if (isAppImage) {
+              const logDir = `${GLib.get_user_state_dir()}/ags-launcher`
+              const logFile = `${logDir}/${baseName}.log`
+              const sh =
+                `mkdir -p ${quote(logDir)} && ` +
+                `exec appimage-run ${quote(path)} >> ${quote(logFile)} 2>&1`
+              execAsync(["setsid", "-f", "sh", "-c", sh]).catch(onFail)
+            } else {
+              execAsync(["setsid", "-f", TERMINAL, "-e", path]).catch(onFail)
+            }
           }
         })
       }

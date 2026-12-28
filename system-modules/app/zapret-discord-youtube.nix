@@ -14,7 +14,30 @@
 
     # Populate these with real domains/IPs as needed (placeholders removed).
     listGeneral = [ ];
-    listExclude = [ ];
+    listExclude = [
+      "us.aws.cdn.hf.co"
+      "cas-bridge.xethub.hf.co"
+      "api.huggingface.co"
+      "cdn-lfs.huggingface.co"
+      "cdn-lfs.hf.co"
+      "models.huggingface.co"
+      "datasets.huggingface.co"
+      "spaces.huggingface.co"
+      "hf.co"
+      "*.hf.co"
+      "*.huggingface.co"
+      "*.hf.space"
+      "*.spaces.huggingface.co"
+      "xethub.hf.co"
+      "*.xethub.hf.co"
+      "cas-bridge.xethub.hf.co"
+      "gradio-builds.hf.co"
+      "staging.huggingface.co"
+      "moon-ci.huggingface.co"
+      "moon.huggingface.co"
+      "discuss.huggingface.co"
+      "hf-mirror.com"
+    ];
 
     ipsetAll = [ ];
     ipsetExclude = [ ];

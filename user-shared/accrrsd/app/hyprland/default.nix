@@ -2,6 +2,11 @@
 
 let
   cfg = config.user-shared.hyprland;
+  extractHere = pkgs.writeShellApplication {
+    name = "thunar-extract-here";
+    runtimeInputs = [ pkgs.ouch pkgs.coreutils ];
+    text = builtins.readFile ./extract-here.sh;
+  };
 in {
   options.user-shared.hyprland = {
     useMatugen = lib.mkOption {
@@ -42,7 +47,10 @@ in {
     xdg.configFile."hypr/config-files".source = ./config;
     xdg.configFile."hypr/color-schemes".source = ./color-scheme;
     xdg.configFile."Thunar/uca.xml".text =
-      builtins.replaceStrings [ "@terminal@" ] [ cfg.terminal ] (builtins.readFile ./thunar-uca.xml);
+      builtins.replaceStrings
+        [ "@terminal@" "@extract_here@" ]
+        [ cfg.terminal "${extractHere}/bin/thunar-extract-here" ]
+        (builtins.readFile ./thunar-uca.xml);
 
     wayland.windowManager.hyprland.configType = cfg.configType;
 

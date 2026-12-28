@@ -1,3 +1,22 @@
+# Standalone AI flake (decoupled from system/home-manager rebuilds).
+# There is no `default` output; specify `#torch` or `#llama-cpp` explicitly.
+#
+# Install (from the repo root, or pass the full path to flake-modules/ai):
+#   nix profile install ./flake-modules/ai#torch
+#   nix profile install ./flake-modules/ai#llama-cpp
+#
+# Run temporarily without installing:
+#   nix run ./flake-modules/ai#llama-cpp -- --help
+#
+# List, upgrade, and remove:
+#   nix profile list
+#   cd ./flake-modules/ai && nix flake lock --update-input nixpkgs
+#   nix profile upgrade <entry-name>
+#   nix profile remove <entry-name>
+#
+# Notes:
+#   - `llama-cpp` binaries are linked into ~/.nix-profile/bin.
+#   - Change `config.cudaCapabilities` below if using a different GPU, then reinstall.
 {
   description = "AI tools pinned separately from the system config: PyTorch (Python 3.12) and llama.cpp (CUDA)";
 
