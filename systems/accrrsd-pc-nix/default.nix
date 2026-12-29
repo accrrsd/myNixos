@@ -22,6 +22,7 @@
 
     ../../system-modules/app/zapret-discord-youtube.nix
     ../../system-modules/app/sing-box.nix # local DNS proxy (MagicDNS for Google) for opencode - see module header
+    ../../system-modules/app/searxng.nix # local SearXNG meta-search (127.0.0.1:8888, JSON API) for opencode MCP
     ../../system-modules/hardware/smooth-fonts.nix
     ../../system-modules/hardware/liquidctl.nix
 

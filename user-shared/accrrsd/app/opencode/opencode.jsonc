@@ -8,6 +8,24 @@
       "effect": "allow"
     }
   ],
+  "tools": {
+    "websearch": false
+  },
+  "mcp": {
+    "servers": {
+      "searxng": {
+        "type": "local",
+        "command": ["mcp-searxng"],
+        "environment": {
+          "SEARXNG_URL": "http://127.0.0.1:8888"
+        }
+      },
+      "crawl4ai": {
+        "type": "local",
+        "command": ["crawl4ai-mcp"]
+      }
+    }
+  },
   "provider": {
     "strata": {
       "npm": "@ai-sdk/openai-compatible",
