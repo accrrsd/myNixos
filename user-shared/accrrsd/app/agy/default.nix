@@ -15,6 +15,13 @@
 #
 # The wrappers need the docker-antigravity checkout (agy binary + images);
 # adjust `contentDir` below if that checkout moves, or export AGY_CONTENT_DIR.
+#
+# Python note: this module deliberately ships NO python of its own. The
+# agent's toolchain (interpreter with pip/requests/numpy/rich, plus uv and
+# ruff) lives in user-modules/utils/code-libs.nix, the profile's single
+# owner of bin/python3 — adding a second python3 to home.packages here would
+# fail the whole build (home-manager links home.packages with buildEnv, which
+# rejects duplicate subpaths). See the readme's "Python for the agent".
 { pkgs, lib, ... }:
 let
   contentDir = "/mnt/hdd1/0_Armamentarium/1_docker_agy/content";
@@ -72,6 +79,9 @@ in
     (mkShim "dagy" container)
     (mkShim "bagy" box)
     agy # native CLI: eligibility-patched + sing-box proxy by default
+    # No python here on purpose — the agent's python/uv/ruff come from
+    # user-modules/utils/code-libs.nix (the profile's single bin/python3;
+    # see the note at the top of this file).
   ];
 
   # Keep ~/.local/bin visible too (user tools kept there by hand); envExtra

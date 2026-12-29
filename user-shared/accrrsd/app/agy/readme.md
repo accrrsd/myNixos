@@ -35,5 +35,25 @@ that checkout moves, update `contentDir` in `default.nix` (or export
 via `home.packages` (`~/.nix-profile/bin`, already on `PATH`), and also adds
 `~/.local/bin` to `PATH` for zsh (`programs.zsh.envExtra`).
 
+## Python for the agent
+
+`agy` runs python commands often, so every flavor has a basic toolchain:
+
+| Flavor | Python |
+| --- | --- |
+| `agy` (native) | `python3` with `pip`, `requests`, `numpy`, `rich` from `user-modules/utils/code-libs.nix`, plus `uv` and `ruff` on `PATH` |
+| `bagy` (distrobox) | the box bootstraps `python3`/`python3-pip`/`python3-venv` via apt if missing (`agy-box.sh`) |
+| `dagy` (Docker) | the `antigravity-cli` image already installs `python3`/`python3-pip`/`python3-venv` (+ the patcher TUI deps) in its Dockerfile |
+
+`user-modules/utils/code-libs.nix` owns the profile's single `python3`; this
+module deliberately ships no python of its own. Home-manager links
+`home.packages` with `buildEnv`, which rejects two packages shipping
+`bin/python3` — a second python would fail the whole build. Add libraries to
+the `python` binding in `code-libs.nix`, never a second python package.
+
+Note for scripts: the Nix store is read-only, so a bare `pip install` into the
+system interpreter fails by design — use `uv pip install` inside a `uv venv`,
+or `python3 -m venv .venv && .venv/bin/pip install ...`.
+
 Full documentation (flags, notes, troubleshooting): docker-antigravity README,
 section "Two agy flavors: `dagy` (Docker) and `bagy` (Distrobox)".

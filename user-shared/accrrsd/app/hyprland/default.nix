@@ -7,6 +7,11 @@ let
     runtimeInputs = [ pkgs.ouch pkgs.coreutils ];
     text = builtins.readFile ./extract-here.sh;
   };
+  copyPath = pkgs.writeShellApplication {
+    name = "thunar-copy-path";
+    runtimeInputs = [ pkgs.wl-clipboard ];
+    text = builtins.readFile ./copy-path.sh;
+  };
 in {
   options.user-shared.hyprland = {
     useMatugen = lib.mkOption {
@@ -48,8 +53,8 @@ in {
     xdg.configFile."hypr/color-schemes".source = ./color-scheme;
     xdg.configFile."Thunar/uca.xml".text =
       builtins.replaceStrings
-        [ "@terminal@" "@extract_here@" ]
-        [ cfg.terminal "${extractHere}/bin/thunar-extract-here" ]
+        [ "@terminal@" "@extract_here@" "@copy_path@" ]
+        [ cfg.terminal "${extractHere}/bin/thunar-extract-here" "${copyPath}/bin/thunar-copy-path" ]
         (builtins.readFile ./thunar-uca.xml);
 
     wayland.windowManager.hyprland.configType = cfg.configType;

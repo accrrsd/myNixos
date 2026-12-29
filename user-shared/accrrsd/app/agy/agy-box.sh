@@ -56,6 +56,19 @@ if [ "$running" != "true" ]; then
   fi
 fi
 
+# --- 1.5. Ensure python3 lives in the box ----------------------------------
+# A fresh `ubuntu` box ships without python, and agy runs python commands
+# often — install the basics once if they are missing (idempotent: skipped
+# when python3 is already there). Non-fatal: if apt fails (no network), the
+# agent still runs and only python-dependent work is affected.
+if ! distrobox-enter "$BOX_NAME" -- python3 --version >/dev/null 2>&1; then
+  log "python3 missing in the box; installing python3/pip/venv (one-time)..."
+  if ! distrobox-enter "$BOX_NAME" -- sudo bash -c \
+    'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-pip python3-venv'; then
+    log "warning: python bootstrap failed; continuing without it."
+  fi
+fi
+
 # --- 2. Patcher subcommands (mirror content/agy-entrypoint.sh) -----------
 case "${1:-}" in
   patch1)

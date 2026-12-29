@@ -1,3 +1,6 @@
 dev/
 .agents/
 *.reg
+# `nix build` symlinks build outputs to ./result by default
+result
+
