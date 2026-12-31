@@ -9,6 +9,7 @@
     ./users
 
     ../../system-modules/hardware/nvidia.nix # gpu specific for pc
+    # ../../system-modules/hardware/gpu-unlock.nix # disabled for now; tensor-core unlock, loads in initrd before nvidia binds - see module header
     ../../system-modules/hardware/disk-mount.nix # multiple disks
     ../../system-modules/hardware/virtualization.nix # docker stuff
     ../../system-modules/hardware/bluetooth.nix # to use bluetooth config - check this file
@@ -25,10 +26,11 @@
     ../../system-modules/app/searxng.nix # local SearXNG meta-search (127.0.0.1:8888, JSON API) for opencode MCP
     ../../system-modules/hardware/smooth-fonts.nix
     ../../system-modules/hardware/liquidctl.nix
+    ../../system-modules/hardware/swap.nix # zram + swapfile + oomd (module was orphaned: imported nowhere)
 
     # wm and de
     ../../system-modules/app/hyprland.nix
-    ../../system-modules/app/niri.nix
+    # ../../system-modules/app/niri.nix # disabled: Hyprland-only setup; re-enable to restore Niri (adds alacritty/grim/slurp back)
     # SDDM lavender greeter theme — dormant on the main config (SDDM disabled),
     # re-enabled by the kde-fallback specialisation as the Plasma display manager
     ../../system-modules/app/sddm/sddm.nix
@@ -37,6 +39,34 @@
   # pump speed controller
   system-modules.liquidctl.enable = true;
   system-modules.liquidctl.pumpSpeed = 60;
+
+  # memory/swap: zram (priority 100) + 16 GiB /var/swapfile (priority 10) on top
+  # of the swap partition from hardware-configuration.nix; also enables systemd-oomd.
+  # memorySizeGB = real host RAM; drives the default zram memoryPercent (33% at 32 GiB).
+  system-modules.swap = {
+    enable = true;
+    memorySizeGB = 32;
+    enableZram = true;
+  };
+
+  # drawing tablet driver (OpenTabletDriver — https://opentabletdriver.net).
+  # The nixpkgs module wires everything up:
+  # - udev rules shipped by the package (TAG+="uaccess" -> the logged-in user
+  #   gets hidraw access to supported tablets automatically, no extra groups);
+  # - blacklists the kernel modules that conflict with it (wacom, hid-uclogic);
+  # - enables hardware.uinput (needed for the virtual tablet device);
+  # - installs the package system-wide (otd-daemon, otd-gui, otd CLI);
+  # - runs otd-daemon as a systemd *user* service tied to
+  #   graphical-session.target, which Hyprland activates on login.
+  # Configure bindings/area after first launch: `otd-gui` (app menu entry).
+  hardware.opentabletdriver.enable = true;
+
+  # Don't block boot on NetworkManager-wait-online (~6s in systemd-analyze
+  # blame): it waits for every NM connection to report "online" before the
+  # boot continues. Nothing in this machine's boot critical chain needs the
+  # network — secondary disks are mounted lazily via x-systemd.automount.
+  # Scoped to this machine only; other hosts may rely on it at boot.
+  systemd.services.NetworkManager-wait-online.enable = false;
 
   # override default kde
   services.desktopManager.plasma6.enable = false;
@@ -180,6 +210,15 @@
   # for newer cards is better to have open, but if it cause errors - can be disabled to false (default)
   hardware.nvidia.open = true;
 
+  # gpu-unlock: lifts the FP16/BF16/TF32 tensor-core rate cap on the 3070 Ti
+  # (Ampere = upstream "stable" tier): up to ~2x tensor throughput, +25-55%
+  # LLM prefill, +30-55% image gen; outputs bit-identical, gaming unchanged.
+  # The module + generated firmware load from the initrd before nvidia binds
+  # the card. After rebuilding: reboot, then check that the kernel log shows
+  # `gpu_unlock: unlocked` (journalctl -k -b | grep gpu_unlock). See the
+  # module header for details, options and verification.
+  # system-modules.gpuUnlock.enable = true;
+
   # app image stuff
   programs.appimage.enable = true;
   programs.appimage.binfmt = true;
@@ -198,6 +237,7 @@
     amneziawg-go # vpn
     (writeShellScriptBin "opencode-proxy" (builtins.readFile ../../scripts/QoL/opencode-proxy.sh))
     glib # provides bin/gio — Electron apps (Obsidian) spawn it for system trash; glib is otherwise only a transitive dep
+    grim # Wayland screenshot tool; only consumer was the (now-disabled) Niri binds — candidate for removal
   ];
 
   # Enable firewall; open specific ports via networking.firewall.allowedTCPPorts

@@ -2,6 +2,13 @@
 
 {
   networking.networkmanager.enable = lib.mkDefault true;
+
+  # NetworkManager enables ModemManager by default (mkDefault true) for WWAN
+  # modems. No machine of ours has a cellular modem, so the service is dead
+  # weight (dbus-activated, never starts without one). Disabling keeps the
+  # closure and the unit list clean; NetworkManager for WiFi/Ethernet is
+  # unaffected.
+  networking.modemmanager.enable = false;
   services.openssh = {
     enable = lib.mkDefault true;
     settings = {

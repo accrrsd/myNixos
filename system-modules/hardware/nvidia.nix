@@ -19,11 +19,26 @@
     nvidiaSettings = lib.mkDefault true;
     package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.stable;
 
-    # Save/restore the full VRAM contents across suspend/resume. This is the
-    # documented fix for PCs that fail to wake up after sleep (the default
-    # suspend path only saves the bare essentials, which NVIDIA GPUs can fail
-    # to restore). Experimental per NixOS docs.
-    powerManagement.enable = lib.mkDefault true;
+    # VRAM save/restore across suspend (FBSR). Enabled before as the documented
+    # fix for wake-from-sleep failures, but it makes suspend require reserving
+    # space for a full-VRAM snapshot: when VRAM/RAM is already full (a local LLM
+    # holding ~7.5/8 GiB VRAM), NVIDIA aborts suspend with "FBSR: could not
+    # reserve space for video memory preservation" and the machine never sleeps.
+    # Disabled so suspend works under load; trade-off is VRAM is not preserved
+    # across suspend, so GPU workloads (the LLM) must restart after resume.
+    # Re-enable only if heavy GPU work is stopped before sleeping.
+    powerManagement.enable = false;
+  };
+
+  # Workaround for nixpkgs#463645 (nvidia-container-toolkit >= 1.18): the unit's
+  # blocking ExecStartPre (udevadm settle) circular-waits with the nvidia udev
+  # rule that restarts this service -> ~60s added to every boot. Dropping it lets
+  # the generator run right after modules load (~1s).
+  # https://github.com/NixOS/nixpkgs/issues/463645
+  systemd.services.nvidia-container-toolkit-cdi-generator = lib.mkIf config.hardware.nvidia-container-toolkit.enable {
+    serviceConfig.ExecStartPre = lib.mkForce [];
+    after = [ "systemd-modules-load.service" ];
+    wants = [ "systemd-modules-load.service" ];
   };
 }
 

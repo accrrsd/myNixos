@@ -30,11 +30,16 @@ hl.layer_rule({ match = { namespace = "rofi" }, dim_around = true })
 
 -- Disable animations on screenshot selection layers to prevent selection border in screenshots
 hl.layer_rule({ match = { namespace = "selection" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "slurp" }, no_anim = true })
 
 -- make ags launcher slide bottom and blur
 hl.layer_rule({ match = { namespace = "launcher" }, animation = "slide bottom" })
 -- hl.layer_rule({ match = { namespace = "launcher" }, blur = true })
+
+-- from HyprYou (hyprland-material-you): system overlay layer rules
+hl.layer_rule({ match = { namespace = "hyprpicker" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "noanim" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "popup.*" }, blur = true })
+hl.layer_rule({ match = { namespace = "popup.*" }, xray = true })
 
 -- Godot debug run window floating rule
 hl.window_rule({

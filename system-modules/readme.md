@@ -10,6 +10,7 @@ system-modules/
 │   ├── amd-gpu.nix
 │   ├── bluetooth.nix
 │   ├── disk-mount.nix
+│   ├── gpu-unlock.nix
 │   ├── keyboard-layout.nix
 │   ├── liquidctl.nix
 │   ├── networking.nix

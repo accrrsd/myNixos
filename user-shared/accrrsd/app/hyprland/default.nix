@@ -20,12 +20,6 @@ in {
       description = "Use matugen theming";
     };
 
-    configType = lib.mkOption {
-      type = lib.types.enum [ "lua" "hyprconf" ];
-      default = "hyprconf";
-      description = "Which config scheme to use"; 
-    };
-
     terminal = lib.mkOption {
       type = lib.types.str;
       default = "kitty";
@@ -57,32 +51,21 @@ in {
         [ cfg.terminal "${extractHere}/bin/thunar-extract-here" "${copyPath}/bin/thunar-copy-path" ]
         (builtins.readFile ./thunar-uca.xml);
 
-    wayland.windowManager.hyprland.configType = cfg.configType;
+    # Hyprland >= 0.56 ships a native Lua config API; the old .conf (hyprlang)
+    # scheme is legacy and has been removed. configType must stay "lua" so the
+    # generated config is Lua and the require() calls below are valid.
+    wayland.windowManager.hyprland.configType = "lua";
 
-    wayland.windowManager.hyprland.extraConfig = 
-      lib.optionalString (cfg.configType == "lua") ''
-        ${lib.optionalString cfg.useMatugen "require('color-schemes/hypr-matugen')"}
+    wayland.windowManager.hyprland.extraConfig = ''
+      ${lib.optionalString cfg.useMatugen "require('color-schemes/hypr-matugen')"}
 
-        require("config-files/lua/env")
-        require("config-files/lua/exec")
-        require("config-files/lua/rules")
-        require("config-files/lua/general")
-        require("config-files/lua/vars")
-        require("config-files/lua/submaps")
-        require("config-files/lua/binds")
-      '' 
-      +
-      lib.optionalString (cfg.configType == "hyprconf") ''
-        ${lib.optionalString cfg.useMatugen "source = ~/.config/hypr/color-schemes/hypr-matugen.conf"}
-
-        source = ~/.config/hypr/config-files/hyprconf/env.conf
-        source = ~/.config/hypr/config-files/hyprconf/exec.conf
-        source = ~/.config/hypr/config-files/hyprconf/rules.conf
-        source = ~/.config/hypr/config-files/hyprconf/general.conf
-        source = ~/.config/hypr/config-files/hyprconf/vars.conf
-        source = ~/.config/hypr/config-files/hyprconf/submaps.conf
-        source = ~/.config/hypr/config-files/hyprconf/binds.conf
-      '';
+      require("config-files/lua/env")
+      require("config-files/lua/exec")
+      require("config-files/lua/rules")
+      require("config-files/lua/general")
+      require("config-files/lua/vars")
+      require("config-files/lua/submaps")
+      require("config-files/lua/binds")
+    '';
   };
 }
-

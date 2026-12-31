@@ -24,6 +24,6 @@ hl.env("CLUTTER_BACKEND", "wayland")
 -- Cursor theme/size: Hyprland >= 0.57 removed the cursor:size / cursor:theme
 -- config options and reads these env vars instead; home.pointerCursor only
 -- writes ~/.Xresources (X11-only, never read by Hyprland on Wayland).
--- Keep in sync with settings.nix and hyprconf/env.conf.
+-- Keep in sync with settings.nix.
 hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "20")

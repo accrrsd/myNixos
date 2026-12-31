@@ -1,6 +1,8 @@
 dev/
 .agents/
 *.reg
+# Python bytecode from locally-run tooling (e.g. opencode MCP servers)
+__pycache__/
 # `nix build` symlinks build outputs to ./result by default
 result
 

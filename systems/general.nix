@@ -10,7 +10,9 @@
     ../system-modules/hardware/region.nix
     ../system-modules/hardware/sound.nix
     ../system-modules/hardware/networking.nix
-    ../system-modules/hardware/printing.nix
+    # printing.nix removed from defaults: no printer configured on any machine.
+    # It also enabled avahi (mDNS) + cups-filters; re-add the import per-machine
+    # if a printer ever shows up.
     ../system-modules/hardware/systemd.nix
     ../system-modules/hardware/keyboard-layout.nix
   ];

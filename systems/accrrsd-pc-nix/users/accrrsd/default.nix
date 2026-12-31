@@ -9,7 +9,7 @@
 
     # de home modules
     ../../../../user-modules/hyprland.nix
-    ../../../../user-modules/niri.nix
+    # ../../../../user-modules/niri.nix # disabled together with the system niri module
 
     # apps and deps
     ../../../../user-modules/qt-gtk.nix
@@ -27,15 +27,15 @@
     #app configs
     ../../../../user-shared/accrrsd/app/hyprland
     ../../../../user-shared/accrrsd/app/hyprlock
-    ../../../../user-shared/accrrsd/app/niri
+    # ../../../../user-shared/accrrsd/app/niri # disabled together with the system niri module
     ../../../../user-shared/accrrsd/app/ags
     ../../../../user-shared/accrrsd/app/ohmyposh
     ../../../../user-shared/accrrsd/app/agy
     ../../../../user-shared/accrrsd/app/opencode
+    ../../../../user-shared/accrrsd/app/summarize
   ];
 
   # hyprland
-  user-shared.hyprland.configType = "lua";
   user-shared.hyprland.useMatugen = true;
   # offset 800x taken by eye. In differend monitor setup it should be more meth based, like 840x
   # 
@@ -45,14 +45,14 @@
     hl.workspace_rule({ workspace = "10", monitor = "DP-3", default = true, persistent = true })
   '';
 
-  # niri
-  user-shared.niri.useMatugen = true;
-  user-shared.niri.extraConfig = ''
-    output "HDMI-A-1" {
-        mode "5120x1440@143.999"
-        scale 1.0
-    }
-  '';
+  # niri (disabled together with the niri modules above; kept here for easy re-enabling)
+  # user-shared.niri.useMatugen = true;
+  # user-shared.niri.extraConfig = ''
+  #   output "HDMI-A-1" {
+  #       mode "5120x1440@143.999"
+  #       scale 1.0
+  #   }
+  # '';
 
   # rofi
   user-modules.rofi.useMatugen = true;

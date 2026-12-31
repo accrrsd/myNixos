@@ -46,6 +46,26 @@
         request_timeout = 10.0;
         max_request_timeout = 15.0;
       };
+
+      # Tune default engines for this host's IP:
+      # - Enable `bing` (returns results reliably without CAPTCHA/429).
+      # - Disable `google cse` and `wikidata` (consistently returning 429/403).
+      # `brave` and `duckduckgo` are kept enabled so they can recover once
+      # excluded from zapret (`system-modules/app/zapret-discord-youtube.nix`).
+      engines = [
+        {
+          name = "bing";
+          disabled = false;
+        }
+        {
+          name = "google cse";
+          disabled = true;
+        }
+        {
+          name = "wikidata";
+          disabled = true;
+        }
+      ];
     };
   };
 

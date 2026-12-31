@@ -22,22 +22,28 @@ description: >-
 
 ## Workflow
 
-1. **Search broadly** — turn the question into 3–5 concrete queries with
-   `searxng_web_search`. Prefer English for technical/global topics and Russian
-   when local/RU context matters. Use `time_range` and `language` when freshness
-   or region matters.
-2. **Read primary sources, not just snippets** — never answer non-trivial
+1. **Search intentionally (avoid bursts)** — start with 1–2 concrete queries
+   with `searxng_web_search` instead of firing many queries in parallel (this
+   keeps residential-IP rate limits and CAPTCHAs down). Prefer English for
+   technical/global topics and Russian when local/RU context matters. Use
+   `time_range` and `language` when freshness or region matters.
+2. **Fallback on empty/blocked search** — if `searxng_web_search` returns no
+   results or reports rate-limited/CAPTCHA engines, retry with `browser_search`
+   (from the `crawl4ai` MCP server, which renders search pages in headless
+   Playwright/Chromium).
+3. **Read primary sources, not just snippets** — never answer non-trivial
    questions from search snippets alone. Open official docs, specs, GitHub
    repos, release notes, or reputable articles with `crawl_url` / `crawl_many`.
-3. **Cross-check** — for versions, pricing, limits, or fast-moving topics,
+4. **Cross-check** — for versions, pricing, limits, or fast-moving topics,
    verify dates and confirm key claims against at least two sources.
-4. **Report cleanly** — write a concise, structured summary with clickable links
+5. **Report cleanly** — write a concise, structured summary with clickable links
    for key claims. Clearly mark anything uncertain, outdated, or blocked.
 
 ## Practical notes
 
-- `websearch` (cloud) is intentionally disabled; always use `searxng`.
+- `websearch` (cloud) is intentionally disabled; use `searxng` first and
+  `browser_search` (`crawl4ai`) as the headless-browser fallback.
 - If a JS-heavy/SPA page returns empty content via `webfetch`, retry with
   `crawl_url` (optionally setting `wait_for` to a CSS selector).
-- If a query returns noisy or empty results, rephrase keywords or try
+- If a query returns noisy results, rephrase keywords or try
   `searxng_search_suggestions`.

@@ -3,7 +3,6 @@ let
   cfg = config.system-modules.rgbControl;
 
   restoreUserHome = config.users.users.${cfg.restoreUser}.home or "/home/${cfg.restoreUser}";
-  restoreUserUid = toString (config.users.users.${cfg.restoreUser}.uid or 1000);
 
   # Re-applies the RGB settings every time the openrgb daemon (re)starts.
   # Runs as the desktop user because the matugen palette (~/.cache/matugen) and
@@ -13,13 +12,16 @@ let
     export HOME="${restoreUserHome}"
     export PATH="/etc/profiles/per-user/${cfg.restoreUser}/bin:/run/current-system/sw/bin:$PATH"
     # XDG_RUNTIME_DIR only exists once the user session/lingering is up; the SDK
-    # server is reached over TCP anyway, so this is best-effort.
-    if [ -d "/run/user/${restoreUserUid}" ]; then
-      export XDG_RUNTIME_DIR="/run/user/${restoreUserUid}"
+    # server is reached over TCP anyway, so this is best-effort. Resolve the UID
+    # at runtime — the users.users.<name>.uid option is null at eval time (NixOS
+    # assigns UIDs dynamically), which used to yield an empty "/run/user/".
+    restore_user_uid=$(id -u ${cfg.restoreUser} 2>/dev/null)
+    if [ -n "$restore_user_uid" ] && [ -d "/run/user/$restore_user_uid" ]; then
+      export XDG_RUNTIME_DIR="/run/user/$restore_user_uid"
     fi
 
-    # Wait for the SDK server to come up (device detection takes a moment), up to
-    # ~15s, so we never fire colour commands at a not-yet-listening server.
+    # Wait for the SDK server to come up, up to ~15s, so we never fire colour
+    # commands at a not-yet-listening server.
     i=0
     while [ "$i" -lt 30 ]; do
       if openrgb --list-devices >/dev/null 2>&1; then break; fi
@@ -27,20 +29,49 @@ let
       i=$((i + 1))
     done
 
-    case "${cfg.restoreMode}" in
-      matugen)
-        # Re-run matugen's own post-hook — the single source of truth that maps
-        # the current wallpaper palette onto the devices.
-        if [ -f "$HOME/.config/matugen/post-hook-scripts/openrgb.sh" ]; then
-          bash "$HOME/.config/matugen/post-hook-scripts/openrgb.sh"
-        fi
-        ;;
-      profile)
-        openrgb --profile "${cfg.restoreProfile}"
-        ;;
-      none)
-        ;;
-    esac
+    # OpenRGB detects devices asynchronously AFTER the server started listening,
+    # so colouring immediately can miss devices that are still enumerating —
+    # they stay on their firmware defaults (often red). Poll the device count
+    # until it is non-zero and unchanged for 3 consecutive checks (~30s cap).
+    prev_count=""
+    stable=0
+    i=0
+    while [ "$i" -lt 60 ] && [ "$stable" -lt 3 ]; do
+      count=$(openrgb --list-devices 2>/dev/null | grep -c '^[0-9]')
+      if [ "$count" -gt 0 ] && [ "$count" = "$prev_count" ]; then
+        stable=$((stable + 1))
+      else
+        stable=0
+      fi
+      prev_count=$count
+      sleep 1
+      i=$((i + 1))
+    done
+
+    apply_colors() {
+      case "${cfg.restoreMode}" in
+        matugen)
+          # Re-run matugen's own post-hook — the single source of truth that maps
+          # the current wallpaper palette onto the devices.
+          if [ -f "$HOME/.config/matugen/post-hook-scripts/openrgb.sh" ]; then
+            bash "$HOME/.config/matugen/post-hook-scripts/openrgb.sh"
+          fi
+          ;;
+        profile)
+          openrgb --profile "${cfg.restoreProfile}"
+          ;;
+        none)
+          ;;
+      esac
+    }
+
+    apply_colors
+
+    # Second pass after a short delay: catches stragglers that finished
+    # enumerating after the first apply, and undoes any early reset done by
+    # another daemon claiming the same devices (e.g. openrazer-daemon init).
+    sleep 10
+    apply_colors
   '';
 in
 {

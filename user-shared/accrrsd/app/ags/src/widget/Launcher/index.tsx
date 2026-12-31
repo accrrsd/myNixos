@@ -325,6 +325,33 @@ export default function Applauncher() {
       return
     }
 
+    if (text.startsWith("=")) {
+      // "=" starts a math expression directly: "=2+2" evaluates via qalc,
+      // no command lookup involved. The result arrives asynchronously and
+      // replaces the list; Enter copies it to the clipboard via wl-copy.
+      const plugin = appLauncherPlugins.calc
+      if (!plugin) {
+        updateList([])
+        setSelectedIndex(0)
+        return
+      }
+      const queryId = ++currentQueryIdRef.value
+      const cmd: CommandConfig = {
+        type: "calc",
+        name: "Calculator",
+        icon: "accessories-calculator"
+      }
+      const items = plugin.execute(text.slice(1).trim(), cmd, {
+        queryId,
+        currentQueryIdRef,
+        win,
+        setList: updateList
+      })
+      updateList(items)
+      setSelectedIndex(0)
+      return
+    }
+
     if (text.startsWith(">")) {
       const commandString = text.slice(1).trim()
       const parts = commandString.split(/\s+/)

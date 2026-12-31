@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import sys
+import urllib.parse
 from typing import Any
 
 # Redirect stdout to stderr during imports because Crawl4AI/Playwright may emit
@@ -142,6 +143,48 @@ async def crawl_many(
         async with AsyncWebCrawler(config=_make_browser_config()) as crawler:
             sections = await asyncio.gather(*(_one(crawler, u) for u in cleaned))
     return "\n\n---\n\n".join(sections)
+
+
+_SEARCH_URLS = {
+    "bing": "https://www.bing.com/search?q={q}",
+    "duckduckgo": "https://html.duckduckgo.com/html/?q={q}",
+    "brave": "https://search.brave.com/search?q={q}",
+}
+
+
+@mcp.tool()
+async def browser_search(
+    query: str,
+    engine: str = "bing",
+    max_chars: int = 20000,
+    timeout_ms: int = 30000,
+) -> str:
+    """Fallback web search rendered in headless Playwright/Chromium via Crawl4AI.
+
+    Use this only when `searxng_web_search` returns empty results or hits
+    rate limits / CAPTCHAs.
+
+    Args:
+        query: Search query string.
+        engine: Search engine to render ("bing", "duckduckgo", or "brave").
+        max_chars: Maximum characters of Markdown to return (default 20000).
+        timeout_ms: Navigation timeout in milliseconds (default 30000).
+    """
+    cleaned_query = query.strip()
+    if not cleaned_query:
+        raise ValueError("Provide a non-empty search query.")
+
+    eng = engine.strip().lower()
+    if eng not in _SEARCH_URLS:
+        supported = ", ".join(sorted(_SEARCH_URLS))
+        raise ValueError(f"Unsupported engine '{engine}'. Choose one of: {supported}.")
+
+    target = _SEARCH_URLS[eng].format(q=urllib.parse.quote_plus(cleaned_query))
+    run_cfg = _make_run_config(timeout_ms=timeout_ms)
+    with contextlib.redirect_stdout(sys.stderr):
+        async with AsyncWebCrawler(config=_make_browser_config()) as crawler:
+            result = await crawler.arun(url=target, config=run_cfg)
+    return _format_result(target, result, max_chars=max_chars)
 
 
 if __name__ == "__main__":

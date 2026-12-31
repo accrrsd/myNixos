@@ -3,7 +3,6 @@
 {
   environment.systemPackages = with pkgs; [
     distrobox # multiple distros with zero loss
-    vmware-workstation # virtual machine manager
   ];
 
   # Enable Containerd
@@ -21,8 +20,9 @@
   # Docker group membership is configured per host (e.g. systems/<host>/users/default.nix).
 
 
-  # enable virtual machine
-  # virtualisation.vmware.host.enable = true;
+  # VMware host (vmware-workstation package + vmware.host services/kernel
+  # modules) moved out to hardware/vmware.nix — that module is deliberately
+  # not imported; add it to a machine's imports to bring VMware back.
 
 
 #   # Enable Podman

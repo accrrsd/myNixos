@@ -51,6 +51,11 @@ export default function ClipboardPicker() {
   let win: Astal.Window
   let searchEntry: Gtk.Entry
   let previewPopover: Gtk.Popover
+  let scrolledWin: Gtk.ScrolledWindow
+  // id -> row widget, so keyboard navigation can scroll the active row into
+  // the visible part of the ScrolledWindow (GTK4 only auto-scrolls for focus,
+  // and focus stays on the search entry so typing keeps filtering).
+  const entryWidgets = new Map<string, Gtk.Widget>()
 
   const [entries, setEntries] = createState<ClipEntry[]>([])
   const [query, setQuery] = createState("")
@@ -153,6 +158,32 @@ export default function ClipboardPicker() {
     }
   }
 
+  // Without this, moving the highlight past the visible part leaves the
+  // active row off-screen and pure-keyboard navigation is unusable. Scrolls
+  // by the minimum amount that brings the row fully into view (plus a small
+  // margin); wraps around to the top/bottom edge naturally via the clamp.
+  const scrollActiveIntoView = () => {
+    const active = activeEntry.peek()
+    if (!active || !scrolledWin) return
+    const widget = entryWidgets.get(active.id)
+    const adjustment = scrolledWin.get_vadjustment()
+    if (!widget || !adjustment) return
+    const pageSize = adjustment.get_page_size()
+    if (pageSize <= 0) return // not laid out yet
+    const [, y, , height] = widget.get_allocation()
+    const value = adjustment.get_value()
+    const margin = 8
+    let target: number | null = null
+    if (y < value + margin) {
+      target = y - margin
+    } else if (y + height > value + pageSize - margin) {
+      target = y + height - pageSize + margin
+    }
+    if (target === null) return // already fully visible
+    const maxValue = Math.max(0, adjustment.get_upper() - pageSize)
+    adjustment.set_value(Math.min(Math.max(target, 0), maxValue))
+  }
+
   const moveActive = (delta: number) => {
     const list = filteredEntries.peek()
     if (list.length === 0) return
@@ -162,6 +193,7 @@ export default function ClipboardPicker() {
       ? (delta > 0 ? 0 : list.length - 1)
       : (currentIndex + delta + list.length) % list.length
     activateEntry(list[nextIndex])
+    scrollActiveIntoView()
   }
 
   const loadHistory = () => {
@@ -259,6 +291,7 @@ export default function ClipboardPicker() {
             visible={createComputed(() => filteredEntries().length === 0)}
           />
           <Gtk.ScrolledWindow
+            $={(ref) => (scrolledWin = ref)}
             vexpand
             hexpand
             visible={createComputed(() => filteredEntries().length > 0)}
@@ -267,6 +300,7 @@ export default function ClipboardPicker() {
               <For each={filteredEntries} id={(entry) => entry.id}>
                 {(entry) => (
                   <button
+                    $={(ref) => entryWidgets.set(entry.id, ref)}
                     class={createComputed(() =>
                       `clipboard-entry-btn${activeEntry()?.id === entry.id ? " active" : ""}`
                     )}

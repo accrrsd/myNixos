@@ -35,7 +35,7 @@ Defines baseline home-manager settings shared across hosts for `accrrsd`:
 Per-application user configurations that pair with modules from [user-modules](../user-modules/readme.md):
 
 - `ags/` enables `user-modules.ags` with extra packages (`notifd`, `apps`, `wireplumber`), sets `programs.ags.configDir = ./src`, installs `pkgs.libqalculate` and `pkgs.libnotify`, and links `ags-settings.json` to `~/.config/ags-settings.json`. Also includes `ags-settings.schema.json`.
-- `hyprland/` exposes `options.user-shared.hyprland` (`useMatugen`, `configType` as `"lua"` or `"hyprconf"`, and `terminal`). It installs `imv`, `thunar`, and `mousepad`, configures Mousepad via `dconf.settings`, links `config/` and `color-scheme/` under `~/.config/hypr/`, generates `~/.config/Thunar/uca.xml` from `thunar-uca.xml` (replacing `@terminal@`), and loads the chosen config scheme.
+- `hyprland/` exposes `options.user-shared.hyprland` (`useMatugen` and `terminal`). It installs `imv`, `thunar`, and `mousepad`, configures Mousepad via `dconf.settings`, links `config/` and `color-scheme/` under `~/.config/hypr/`, generates `~/.config/Thunar/uca.xml` from `thunar-uca.xml` (replacing `@terminal@`), and loads the Lua config scheme (Hyprland's native Lua API; the legacy .conf/hyprlang scheme was removed).
 - `niri/` exposes `options.user-shared.niri` (`useMatugen`, `extraConfig`) and writes `~/.config/niri/config-files`, `color-schemes/niri-matugen.kdl`, and `config.kdl`.
 - `ohmyposh/` enables `programs.oh-my-posh` with zsh and bash integration using `config.json`.
 - `ssh.nix` enables `services.ssh-agent` and `programs.ssh` with `AddKeysToAgent = "yes"`, default key `~/.ssh/id_ed25519`, and `IdentitiesOnly = "yes"` for `github.com`.
@@ -56,4 +56,4 @@ imports = [
 ];
 ```
 
-Host-specific overrides (such as monitor layout, `user-shared.hyprland.configType`, and `user-shared.niri.extraConfig`) are then set in that machine's `users/<username>/default.nix`.
+Host-specific overrides (such as monitor layout and `user-shared.niri.extraConfig`) are then set in that machine's `users/<username>/default.nix`.

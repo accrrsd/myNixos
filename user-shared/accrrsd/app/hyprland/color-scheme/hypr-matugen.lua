@@ -14,10 +14,14 @@ if file then
     file:close()
 end
 
--- Apply to general section
+-- Borders use your preferred matugen tokens; workspace background falls back
+-- to the darkest surface token (from HyprYou).
 hl.config({
     general = {
         ["col.inactive_border"] = colors.background or "rgba(1a1a1aff)",
         ["col.active_border"] = colors.inverse_primary or "rgba(ffffffff)"
+    },
+    misc = {
+        ["background_color"] = colors.surface_container_lowest or "rgba(1e1e1eff)"
     }
 })

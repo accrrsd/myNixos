@@ -23,6 +23,7 @@ If a package is lightweight, cached, and expected to stay in sync with the syste
 | Directory | Description |
 | --- | --- |
 | [`ai/`](ai/readme.md) | PyTorch for Python 3.12 and `llama.cpp` with CUDA support, pinned separately from the system config. |
+| [`strata/`](strata/readme.md) | Strata inference engine built from source with CUDA support, pinned separately from the system config. |
 
 ## Basic usage
 

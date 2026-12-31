@@ -94,11 +94,6 @@ export const DEFAULT_CONFIG: AppConfig = {
       transition_duration: null
     },
     commands: {
-      calc: {
-        type: "calc",
-        name: "Calculator",
-        icon: "accessories-calculator"
-      },
       c: {
         type: "launch",
         exec: "ags request clipboard",
