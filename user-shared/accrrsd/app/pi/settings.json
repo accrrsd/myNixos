@@ -1,0 +1,18 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "strata",
+  "defaultModel": "qwen4-35b-a3b-ud-iq4_xs",
+  "defaultThinkingLevel": "medium",
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 127144,
+    "keepRecentTokens": 4000
+  },
+  "packages": [
+    "npm:cc-safety-net",
+    "npm:pi-subagents",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "npm:pi-plugin-manager",
+    "npm:pi-collapse-tools"
+  ]
+}

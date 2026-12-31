@@ -78,7 +78,12 @@
                 "reasoning_budget_tokens": 4096
               }
             }
-          ]
+          ],
+          "limit": {
+            "context": 262144,
+            "input": 258048,
+            "output": 32768
+          }
         }
       }
     }

@@ -32,6 +32,7 @@
     ../../../../user-shared/accrrsd/app/ohmyposh
     ../../../../user-shared/accrrsd/app/agy
     ../../../../user-shared/accrrsd/app/opencode
+    ../../../../user-shared/accrrsd/app/pi
     ../../../../user-shared/accrrsd/app/summarize
   ];
 

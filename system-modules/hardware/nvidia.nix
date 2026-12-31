@@ -30,6 +30,15 @@
     powerManagement.enable = false;
   };
 
+  # Explicitly disable FBSR (VRAM save/restore across suspend). Setting
+  # powerManagement.enable = false alone only omits the modprobe option, so
+  # NVIDIA Open driver 620.x falls back to its own default
+  # (PreserveVideoMemoryAllocations=2 / AUTO) and still aborts suspend with
+  # "NVRM: FBSR: could not reserve space for video memory preservation".
+  boot.extraModprobeConfig = ''
+    options nvidia NVreg_PreserveVideoMemoryAllocations=0
+  '';
+
   # Workaround for nixpkgs#463645 (nvidia-container-toolkit >= 1.18): the unit's
   # blocking ExecStartPre (udevadm settle) circular-waits with the nvidia udev
   # rule that restarts this service -> ~60s added to every boot. Dropping it lets

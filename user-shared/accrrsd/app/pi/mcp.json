@@ -1,0 +1,16 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "searxng": {
+      "command": "mcp-searxng",
+      "env": {
+        "SEARXNG_URL": "http://127.0.0.1:8888"
+      },
+      "description": "Local SearXNG web search (http://127.0.0.1:8888)"
+    },
+    "crawl4ai": {
+      "command": "crawl4ai-mcp",
+      "description": "Local Crawl4AI page fetcher and headless-browser search fallback"
+    }
+  }
+}
