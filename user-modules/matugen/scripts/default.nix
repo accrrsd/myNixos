@@ -26,9 +26,15 @@ let
           
           local schemes="tonal-spot fidelity content expressive fruit-salad rainbow neutral monochrome"
           local modes="light dark"
+          local opts="--awww-only --WE-only --show-list --help"
+
+          if [[ "${"$"}{cur}" == -* ]] ; then
+              COMPREPLY=( $(compgen -W "${"$"}{opts}" -- "${"$"}{cur}") )
+              return 0
+          fi
 
           if [[ ${"$"}{COMP_CWORD} -eq 1 ]] ; then
-              COMPREPLY=( $(compgen -W "${"$"}{schemes}" -- "${"$"}{cur}") )
+              COMPREPLY=( $(compgen -W "${"$"}{schemes} ${"$"}{opts}" -- "${"$"}{cur}") )
               return 0
           fi
 
@@ -81,5 +87,11 @@ let
     dir = "bin";
     isExecutable = true;
   };
+
+  selectWallpaperTui = pkgs.writeShellApplication {
+    name = "select-wallpaper-tui";
+    runtimeInputs = with pkgs; [ fzf procps chafa ];
+    text = builtins.readFile ./select-wallpaper-tui.sh;
+  };
 in
-[ selectWallpaper clipboardPicker emojiPicker ]
+[ selectWallpaper selectWallpaperTui clipboardPicker emojiPicker ]

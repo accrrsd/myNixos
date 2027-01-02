@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   networking.hostName = "accrrsd-pc-nix";
@@ -30,6 +30,8 @@
 
     # wm and de
     ../../system-modules/app/hyprland.nix
+    ../../system-modules/app/sway.nix
+    ../../system-modules/app/river.nix
     # ../../system-modules/app/niri.nix # disabled: Hyprland-only setup; re-enable to restore Niri (adds alacritty/grim/slurp back)
     # SDDM lavender greeter theme — dormant on the main config (SDDM disabled),
     # re-enabled by the kde-fallback specialisation as the Plasma display manager
@@ -77,31 +79,25 @@
   services.displayManager.sddm.enable = false;
   system-modules.sddm.enable = false;
 
-  # greetd: autologin into Hyprland on the first greetd start of each boot; after
-  # a logout (or session crash) greetd falls back to a tuigreet TUI that lets you
-  # pick between the installed sessions (Hyprland / Niri) and log in. hyprlock
-  # (exec-once in the Hyprland session, see lua/exec.lua) is the lock screen.
+  # greetd + tuigreet: show session picker (Hyprland / Sway / River) on boot.
+  # initial_session (autologin) is intentionally disabled so tuigreet runs first.
   services.greetd = {
     enable = true;
     # tuigreet is a TUI greeter: run greetd directly on tty1 so boot messages
     # don't interrupt it (the module adjusts the systemd unit accordingly).
     useTextGreeter = true;
     settings = {
-      # greetd tracks "first start of the boot" via /run/greetd.run, so this
-      # autologin runs once per boot and not after every logout.
-      # start-hyprland (nixpkgs wrapper) validates the Nix runtime environment
-      # and hands Hyprland a watchdog fd; launching Hyprland directly prints
-      # "started without start-hyprland" and runs without the watchdog. The
-      # absolute store path keeps it working regardless of the session PATH.
-      initial_session = {
-        command = "${pkgs.hyprland}/bin/start-hyprland";
-        user = "accrrsd";
-      };
-      # shown whenever a session ends, so a different DE can be chosen;
-      # --remember-session preselects the last one (cache dir /var/cache/tuigreet
-      # is created by the greetd module for the greeter user).
+      # --sessions points directly to NixOS's generated wayland-sessions store dir
+      # (without it, tuigreet can miss session entries on NixOS).
       default_session = {
-        command = "${lib.getExe pkgs.tuigreet} --time --remember-session";
+        command = builtins.concatStringsSep " " [
+          (lib.getExe pkgs.tuigreet)
+          "--time"
+          "--remember"
+          "--remember-session"
+          "--asterisks"
+          "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+        ];
         user = "greeter";
       };
     };

@@ -1,7 +1,7 @@
 -- Startup commands equivalent to exec-once
 hl.on("hyprland.start", function ()
-    -- lock screen immediately (greetd autologin goes straight into Hyprland)
-    hl.exec_cmd("hyprlock")
+    -- lock screen immediately (disabled: login now goes through tuigreet)
+    -- hl.exec_cmd("hyprlock")
 
     -- Fix slow startup
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP GTK_THEME")

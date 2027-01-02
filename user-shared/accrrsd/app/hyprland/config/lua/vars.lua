@@ -1,4 +1,4 @@
-terminal = "kitty"
+terminal = "foot"
 fileManager = "thunar"
 browser = "firefox"
 menu = "rofi"

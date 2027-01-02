@@ -1,11 +1,9 @@
 import { createState, createComputed } from "ags"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
-import AstalApps from "gi://AstalApps"
 import Graphene from "gi://Graphene"
 import app from "ags/gtk4/app"
 import { execAsync } from "ags/process"
 import GLib from "gi://GLib"
-import Gio from "gi://Gio"
 import style from "./style.scss"
 import {
   gaps,
@@ -24,20 +22,20 @@ import {
   fancySettings,
   applyStyle
 } from "../../settingsParser"
-import { appLauncherPlugins } from "./appLauncherPlugins"
+import { showTimeOsd } from "../../events"
 import SearchBar from "../../ui/SearchBar"
 
 const { BOTTOM } = Astal.WindowAnchor
 
-// AppImages and standalone executables in ~/AppImages have no .desktop
-// entries, so AstalApps (the xdg desktop database) never lists them. We scan
-// the directory directly and surface matching files as launcher items.
-const APPLICATION_IMAGES_DIR = `${GLib.get_home_dir()}/AppImages`
+const LAUNCHER_CORE = `${GLib.get_home_dir()}/.config/ags/launcher-core.py`
 
-// Plain executables in ~/AppImages are standalone console binaries (e.g.
-// herdr, a terminal TUI). Host them in a terminal so their UI has a place
-// to live; matches the hyprland `terminal` variable (kitty).
-const TERMINAL = "kitty"
+interface CoreLauncherItem {
+  id: string
+  name: string
+  icon: string
+  kind: "desktop" | "appimage" | "exec" | "calc" | "launch" | "time" | "command_prefix"
+  payload: Record<string, any>
+}
 
 export interface LauncherItem {
   id: string
@@ -164,7 +162,6 @@ export default function Applauncher() {
   let win: Astal.Window
   const currentQueryIdRef = { value: 0 }
 
-  const apps = new AstalApps.Apps()
   const [list, setList] = createState(new Array<LauncherItem>())
   const [selectedIndex, setSelectedIndex] = createState(0)
 
@@ -245,213 +242,48 @@ export default function Applauncher() {
     () => getEffectiveOpacity()
   )
 
-  function appImageItems(query: string): LauncherItem[] {
-    const q = query.toLowerCase()
-    const items: LauncherItem[] = []
-
-    // The directory may not exist (fresh profile) — never throw from here.
-    try {
-      const dir = Gio.File.new_for_path(APPLICATION_IMAGES_DIR)
-      if (!dir.query_exists(null)) return items
-      const enumerator = dir.enumerate_children(
-        "standard::name,standard::type,access::can-execute",
-        Gio.FileQueryInfoFlags.NONE,
-        null
-      )
-
-      let info: Gio.FileInfo | null
-      while ((info = enumerator.next_file(null)) !== null) {
-        if (info.get_file_type() !== Gio.FileType.REGULAR) continue
-        const name = info.get_name()
-        const isAppImage = name.endsWith(".AppImage")
-        // Also surface plain executable files (standalone console binaries,
-        // e.g. "herdr-linux-x86_64") that carry no .AppImage suffix.
-        const isExecutable = info.get_attribute_boolean("access::can-execute")
-        if (!isAppImage && !isExecutable) continue
-
-        // Display name: strip the .AppImage suffix, underscores -> spaces
-        // (e.g. "Atomic.Chat_2.7.3_amd64.AppImage" -> "Atomic.Chat 2.7.3 amd64").
-        const baseName = isAppImage ? name.slice(0, -".AppImage".length) : name
-        const displayName = baseName.replace(/_/g, " ")
-        if (!displayName.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) continue
-
-        const path = `${APPLICATION_IMAGES_DIR}/${name}`
-        items.push({
-          id: isAppImage ? `appimage-${name}` : `exec-${name}`,
-          name: displayName,
-          iconName: "application-x-executable",
-          action: () => {
-            win.visible = false
-            // AppImages go through appimage-run (bubblewrap sandbox with the
-            // required libraries; no executable bit needed). Plain executables
-            // are standalone console binaries (e.g. herdr) — run them inside
-            // the terminal so their TUI has a place to live; the kitty window
-            // closes when the binary exits. setsid -f detaches from the
-            // launcher session.
-            //
-            // An AppImage's stdout+stderr is appended to
-            // ~/.local/state/ags-launcher/<name>.log. A detached GUI app's
-            // crash output (Rust panic, glibc abort message, WebKit/GTK error)
-            // would otherwise be lost: setsid -f throws the launcher's stdio
-            // away with it, so a crashing app leaves no trace anywhere.
-            const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
-            const onFail = (err: any) =>
-              console.error(`[Launcher] Failed to launch ${name}:`, err)
-            if (isAppImage) {
-              const logDir = `${GLib.get_user_state_dir()}/ags-launcher`
-              const logFile = `${logDir}/${baseName}.log`
-              const sh =
-                `mkdir -p ${quote(logDir)} && ` +
-                `exec appimage-run ${quote(path)} >> ${quote(logFile)} 2>&1`
-              execAsync(["setsid", "-f", "sh", "-c", sh]).catch(onFail)
-            } else {
-              execAsync(["setsid", "-f", TERMINAL, "-e", path]).catch(onFail)
-            }
-          }
-        })
-      }
-      enumerator.close(null)
-    } catch {
-      return items
-    }
-
-    return items
-  }
-
   function search(text: string) {
+    const queryId = ++currentQueryIdRef.value
+
     if (text === "") {
       updateList([])
       setSelectedIndex(0)
       return
     }
 
-    if (text.startsWith("=")) {
-      // "=" starts a math expression directly: "=2+2" evaluates via qalc,
-      // no command lookup involved. The result arrives asynchronously and
-      // replaces the list; Enter copies it to the clipboard via wl-copy.
-      const plugin = appLauncherPlugins.calc
-      if (!plugin) {
-        updateList([])
-        setSelectedIndex(0)
-        return
-      }
-      const queryId = ++currentQueryIdRef.value
-      const cmd: CommandConfig = {
-        type: "calc",
-        name: "Calculator",
-        icon: "accessories-calculator"
-      }
-      const items = plugin.execute(text.slice(1).trim(), cmd, {
-        queryId,
-        currentQueryIdRef,
-        win,
-        setList: updateList
-      })
-      updateList(items)
-      setSelectedIndex(0)
-      return
-    }
-
-    if (text.startsWith(">")) {
-      const commandString = text.slice(1).trim()
-      const parts = commandString.split(/\s+/)
-      const commandKey = parts[0]
-      const args = parts.slice(1).join(" ")
-
-      const config = configState.peek().app_launcher
-      const commands = (config.commands || {}) as Record<string, CommandConfig>
-
-      if (commandKey === "") {
-        // Just ">" - list all available custom commands
-        const items = Object.entries(commands).map(([key, cmd]) => {
-          return {
-            id: `cmd-${key}`,
-            name: `${cmd.name || key} (>${key})`,
-            iconName: cmd.icon || "system-run",
-            action: () => {
-              searchentry.set_text(`>${key} `)
+    execAsync(["python3", LAUNCHER_CORE, "search", text])
+      .then((stdout) => {
+        if (queryId !== currentQueryIdRef.value) return
+        const coreItems = JSON.parse(stdout) as CoreLauncherItem[]
+        const items: LauncherItem[] = coreItems.map((item) => ({
+          id: item.id,
+          name: item.name,
+          iconName: item.icon || "application-x-executable",
+          action: () => {
+            if (item.kind === "command_prefix") {
+              searchentry.set_text(`>${item.payload.key} `)
               searchentry.set_position(-1)
+              return
             }
+            win.visible = false
+            if (item.kind === "time") {
+              showTimeOsd()
+              return
+            }
+            execAsync(["python3", LAUNCHER_CORE, "exec", JSON.stringify(item)]).catch((err) =>
+              console.error(`[Launcher] Failed to exec ${item.id}:`, err)
+            )
           }
-        })
+        }))
         updateList(items)
         setSelectedIndex(0)
-        return
-      }
-
-      const queryId = ++currentQueryIdRef.value
-      const cmd = commands[commandKey]
-      if (cmd) {
-        const plugin = appLauncherPlugins[cmd.type]
-        if (plugin) {
-          const items = plugin.execute(args, cmd, {
-            queryId,
-            currentQueryIdRef,
-            win,
-            setList: updateList
-          })
-          updateList(items)
-          setSelectedIndex(0)
-        } else {
-          updateList([])
-          setSelectedIndex(0)
-        }
-      } else {
-        const matchingCommands = Object.entries(commands).filter(([key]) => key.startsWith(commandKey))
-        if (matchingCommands.length > 0) {
-          const items = matchingCommands.map(([key, c]) => {
-            return {
-              id: `cmd-${key}`,
-              name: `${c.name || key} (>${key})`,
-              iconName: c.icon || "system-run",
-              action: () => {
-                searchentry.set_text(`>${key} `)
-                searchentry.set_position(-1)
-              }
-            }
-          })
-          updateList(items)
-          setSelectedIndex(0)
-        } else {
-          updateList([])
-          setSelectedIndex(0)
-        }
-      }
-    } else {
-      const appResults = apps.fuzzy_query(text)
-      const seen = new Set<string>()
-      const uniqueItems: LauncherItem[] = []
-      for (const app of appResults) {
-        const key = app.entry || app.name
-        if (!seen.has(key)) {
-          seen.add(key)
-          uniqueItems.push({
-            id: key,
-            name: app.name,
-            iconName: app.iconName,
-            action: () => {
-              win.visible = false
-              if (app.executable) {
-                const cleanExec = app.executable.replace(/%[uUfFkicd]/g, "").trim()
-                execAsync(["setsid", "-f", "sh", "-c", `exec ${cleanExec} >/dev/null 2>&1`]).catch(err => {
-                  console.error(`[Launcher] Failed to launch via setsid for ${app.name}:`, err)
-                  app.launch()
-                })
-              } else {
-                app.launch()
-              }
-            }
-          })
-        }
-      }
-      // AppImages are not part of the xdg desktop database — scan ~/AppImages
-      // directly so they show up in the same search results.
-      for (const item of appImageItems(text)) {
-        uniqueItems.push(item)
-      }
-      updateList(uniqueItems)
-      setSelectedIndex(0)
-    }
+      })
+      .catch((err) => {
+        if (queryId !== currentQueryIdRef.value) return
+        console.error("[Launcher] launcher-core search failed:", err)
+        updateList([])
+        setSelectedIndex(0)
+      })
   }
 
   function launch(item?: LauncherItem) {

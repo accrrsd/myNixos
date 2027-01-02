@@ -8,6 +8,9 @@
 # imperative commands that edit it (`pi install`, `pi remove`, or installing
 # via `/plugins` in pi-plugin-manager) will not be able to rewrite this file.
 # Manage the starter list in ./settings.json and run `nrebuild` / `hswitch`.
+#
+# Every command in ./mcp.json must be an executable on PATH (e.g. provided via
+# home.packages below or by another system service).
 {
   config = {
     home.packages = [

@@ -3,6 +3,7 @@
   "defaultProvider": "strata",
   "defaultModel": "qwen4-35b-a3b-ud-iq4_xs",
   "defaultThinkingLevel": "medium",
+  "hideThinkingBlock": true,
   "compaction": {
     "enabled": true,
     "reserveTokens": 127144,
@@ -13,6 +14,7 @@
     "npm:pi-subagents",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-plugin-manager",
-    "npm:pi-collapse-tools"
+    "npm:pi-collapse-tools",
+    "npm:pi-stats-ext"
   ]
 }

@@ -5,7 +5,7 @@
 	<name>Open Terminal Here</name>
 	<submenu></submenu>
 	<unique-id>1700000000000001-1</unique-id>
-	<command>@terminal@ --directory %f</command>
+	<command>@terminal@ -D %f</command>
 	<description>Open a terminal in the current folder</description>
 	<range>*</range>
 	<patterns>*</patterns>

@@ -9,6 +9,8 @@
 
     # de home modules
     ../../../../user-modules/hyprland.nix
+    ../../../../user-modules/sway.nix
+    ../../../../user-modules/river.nix
     # ../../../../user-modules/niri.nix # disabled together with the system niri module
 
     # apps and deps
@@ -21,7 +23,9 @@
     ../../../../user-modules/utils/code-libs.nix
 
     # apps with minimal config
+    ../../../../user-modules/foot.nix
     ../../../../user-modules/kitty.nix
+    ../../../../user-modules/tmux.nix
     ../../../../user-modules/rofi
     
     #app configs

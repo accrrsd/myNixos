@@ -22,7 +22,7 @@ in {
 
     terminal = lib.mkOption {
       type = lib.types.str;
-      default = "kitty";
+      default = "foot";
       description = "Terminal emulator used for context-menu actions like Thunar 'Open Terminal Here'";
     };
   };

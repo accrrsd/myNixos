@@ -25,6 +25,8 @@ hl.bind("ALT + TAB", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mod .. " + P", hl.dsp.window.pin())
 hl.bind(mod .. " + Y", hl.dsp.layout("togglesplit"))
+-- Group the active window (tabbed-style group); press again to ungroup
+hl.bind(mod .. " + G", hl.dsp.group.toggle())
 
 -- Change window focus
 hl.bind(mod .. " + up", hl.dsp.focus({ direction = "u" }))

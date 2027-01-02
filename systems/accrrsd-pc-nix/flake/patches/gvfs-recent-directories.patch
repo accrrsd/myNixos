@@ -1,0 +1,28 @@
+--- a/daemon/gvfsbackendrecent.c
++++ b/daemon/gvfsbackendrecent.c
+@@ -414,7 +414,7 @@
+ should_include (GBookmarkFile *bookmarks,
+                 const gchar   *uri)
+ {
+-  gchar *mimetype, *filename;
++  gchar *filename;
+ 
+   /* Is public */
+   if (g_bookmark_file_get_is_private (bookmarks, uri, NULL))
+@@ -424,14 +424,8 @@
+   if (g_ascii_strncasecmp (uri, "file:/", 6) != 0)
+     return FALSE;
+ 
+-  /* Is not dir */
+-  mimetype = g_bookmark_file_get_mime_type (bookmarks, uri, NULL);
+-  if (g_strcmp0 (mimetype, "inode/directory") == 0)
+-    {
+-      g_free (mimetype);
+-      return FALSE;
+-    }
+-  g_free (mimetype);
++  /* NOTE: directories are intentionally NOT filtered out here, so that
++   * folders tracked in recently-used.xbel show up in recent:/// */
+ 
+   /* Exists */
+   filename = g_filename_from_uri (uri, NULL, NULL);

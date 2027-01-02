@@ -47,12 +47,20 @@ input_path = "~/.config/matugen/templates/kitty.conf.in"
 output_path = "~/.config/kitty/themes/Matugen.conf"
 # check out kitty.nix - it already use Matugen
 # post_hook = "pkill -USR1 kitty"
-post_hook = "pkill -SIGUSR1 kitty"
+post_hook = "pkill -SIGUSR1 kitty 2>/dev/null || true"
+
+[templates.foot]
+input_path = "~/.config/matugen/templates/foot-colors.ini.in"
+output_path = "~/.config/matugen/generated/foot-colors.ini"
+post_hook = '''
+  pkill -SIGUSR1 foot 2>/dev/null || true
+  ln -nfs "$HOME/.config/matugen/generated/foot-colors.ini" "$HOME/.config/foot/foot-colors.ini"
+'''
 
 [templates.pywalfox]
 input_path = "~/.config/matugen/templates/pywalfox.json.in"
 output_path = "~/.cache/wal/colors.json"
-post_hook = "pywalfox update"
+post_hook = "command -v pywalfox >/dev/null && pywalfox update 2>/dev/null || true"
 
 [templates.vesktop]
 input_path = "~/.config/matugen/templates/midnight-discord.css.in"
@@ -66,6 +74,11 @@ output_path = "~/.config/Vencord/themes/midnight-discord.css"
 input_path = "~/.config/matugen/templates/niri-colors.kdl.in"
 output_path = "~/.config/niri/colors.kdl"
 post_hook = "[ -n \"$NIRI_SOCKET\" ] && niri msg action load-config-file || true"
+
+[templates.sway]
+input_path = "~/.config/matugen/templates/sway-colors.conf.in"
+output_path = "~/.config/sway/colors.conf"
+post_hook = "[ -n \"$SWAYSOCK\" ] && swaymsg reload || true"
 
 [templates.openrgb]
 input_path = "~/.config/matugen/templates/openrgb.in"

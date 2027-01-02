@@ -33,7 +33,8 @@ in
 
     (lib.mkIf config.programs.hyprland.enable {
       environment.systemPackages = with pkgs; [
-        kitty # needed as base terminal
+        foot # main terminal
+        kitty # fallback terminal
         hyprpolkitagent # auth
         hyprshot # screenshot tool specific for hyprland
         hyprexit

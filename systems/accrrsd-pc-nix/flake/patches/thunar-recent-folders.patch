@@ -1,0 +1,55 @@
+--- a/thunar/thunar-file.c
++++ b/thunar/thunar-file.c
+@@ -3355,7 +3355,7 @@
+  * thunar_file_add_to_recent:
+  * @file : a #ThunarFile instance.
+  *
+- * Adds the file to recent:/// if it is not a directory
++ * Adds the file or directory to recent:/// if it is a local file
+  **/
+ void
+ thunar_file_add_to_recent (const ThunarFile *file)
+@@ -3364,8 +3364,8 @@
+ 
+   _thunar_return_if_fail (THUNAR_IS_FILE (file));
+ 
+-  /* dont add directories to recent */
+-  if (thunar_file_is_directory (file))
++  /* only track local files/directories; skip trash://, recent://, etc. */
++  if (!g_file_has_uri_scheme (file->gfile, "file"))
+     return;
+ 
+   uri = g_file_get_uri (file->gfile);
+--- a/thunar/thunar-window.c
++++ b/thunar/thunar-window.c
+@@ -5522,6 +5522,7 @@
+ {
+   gboolean is_trash;
+   gboolean is_recent;
++  gboolean is_navigated;
+   GType    type;
+   gchar   *type_name;
+   gint     num_pages;
+@@ -5533,6 +5534,11 @@
+   if (G_UNLIKELY (window->current_directory == current_directory))
+     return;
+ 
++  /* a window that already shows a directory means the user navigated
++   * somewhere; the very first directory (startup/session restore) is not
++   * tracked so launching Thunar does not re-add its default folder */
++  is_navigated = (window->current_directory != NULL);
++
+   /* disconnect from the previously active directory */
+   if (G_LIKELY (window->current_directory != NULL))
+     {
+@@ -5545,6 +5551,10 @@
+   if (current_directory == NULL)
+     return;
+ 
++  /* track directories the user navigates to in recent:/// */
++  if (is_navigated && thunar_file_is_directory (current_directory))
++    thunar_file_add_to_recent (current_directory);
++
+   /* take a reference on the file */
+   g_object_ref (G_OBJECT (current_directory));
+   window->current_directory = current_directory;
